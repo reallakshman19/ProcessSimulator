@@ -5,7 +5,7 @@ export type DomainPackId = "process-piping" | "architecture" | "mechanical" | "k
 export type AudienceShellId = "studio" | "architect" | "kids" | (string & {});
 export type NodeKind =
   | "group" | "box" | "cylinder" | "capsule" | "plate" | "torus" | "tube" | "coil"
-  | "mesh_grid" | "fluid_volume" | "revolve_profile" | "extrude_profile" | "imported_mesh";
+  | "mesh_grid" | "fluid_volume" | "revolve_profile" | "extrude_profile" | "imported_mesh" | "shared_mesh";
 export type LengthUnit = "m" | "mm" | "cm" | "in" | "ft";
 export interface SelectedCameraWaypoint { kind: "position" | "target"; index: number; }
 export type CameraPathMode = "keyframe_linear" | "catmull_rom_spline";
