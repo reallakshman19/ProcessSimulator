@@ -1,0 +1,5 @@
+<UXML schemaVersion="uxml-simulation-v1" profile="UXML-SIMULATION">
+<Header data="{&quot;project&quot;:&quot;Water system&quot;,&quot;revision&quot;:&quot;1&quot;,&quot;sha256&quot;:&quot;ec3bc9a894578345abd714c858f0b06abad91ce0502e184f604d7186bd5ea7e2&quot;}"/>
+<Units data="{&quot;length&quot;:&quot;m&quot;,&quot;time&quot;:&quot;s&quot;,&quot;upAxis&quot;:&quot;Y_UP&quot;}"/>
+<Adapter data="{&quot;mode&quot;:&quot;water-hydraulics-v1&quot;,&quot;geometry_sha256&quot;:&quot;ec3bc9a894578345abd714c858f0b06abad91ce0502e184f604d7186bd5ea7e2&quot;,&quot;scenario&quot;:&quot;valve_closure&quot;,&quot;initial_level_m&quot;:1,&quot;shutoff_head_m&quot;:4,&quot;pump_s2_m5&quot;:1000,&quot;pipe_s2_m5&quot;:500,&quot;valve_s2_m5&quot;:1500,&quot;demand_m3_s&quot;:0.03}"/>
+</UXML>

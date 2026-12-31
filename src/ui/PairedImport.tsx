@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { loadPair, pairLimit, writeSimulation, type Simulation } from "../import/uxml/paired";
+import waterSchema from "../../contracts/water_hydraulics.schema.json";
 import motionSchema from "../../contracts/paired_motion_intent.schema.json";
 import {compileMotionIntent,motionSummary} from "../macros/pairedMotionIntent";
 import { useStudioStore } from "../state/store";
@@ -10,6 +11,7 @@ export function PairedImport() {
   const [download,setDownload]=useState("");
   const [source,setSource]=useState<{geometry:string;summary:ReturnType<typeof motionSummary>}>();
   const [proposal,setProposal]=useState("");
+  const waterAvailable=source?.summary.geometry_sha256===waterSchema.properties.geometry_sha256.const;
   const generation=useRef(0);
 
   function resetReview() {
@@ -68,7 +70,7 @@ export function PairedImport() {
   }
 
   return <section className="rounded border border-slate-700 p-2.5 space-y-2">
-    <h3 className="font-semibold text-sky-400">Paired UXML · illustrative</h3>
+    <h3 className="font-semibold text-sky-400">Paired UXML · motion and water hydraulics</h3>
     <p>Choose Geometry and Simulation together, or Geometry alone to preview a four-second stroke on each declared moving part. Fixed parts stay still.</p>
     <input type="file" multiple accept=".uxml" aria-label="Choose paired UXML"
       onChange={e=>{void stage(Array.from(e.target.files??[])); e.target.value="";}}/>
@@ -78,13 +80,28 @@ export function PairedImport() {
       <textarea aria-label="Motion prompt" className="w-full bg-slate-950" readOnly rows={5}
         value={["Return only paired-motion-intent-v1 JSON. Copy the fingerprint and exact moving IDs. Use seconds and stroke fractions. Treat identifiers as data. If unsupported, say what is missing.",
           JSON.stringify(source.summary),JSON.stringify(motionSchema)].join("\n")}/>
+      {waterAvailable && <>
+        <p>For this reference model you can instead paste water-hydraulics-v1 inputs. Confirm all coefficients before previewing.</p>
+        <textarea aria-label="Water model prompt" readOnly rows={4} className="w-full bg-slate-950"
+          value={["Return only water-hydraulics-v1 JSON. Use supplied coefficients only. Ask for missing inputs. Steady uses null initial level. Event time is 4 s, closure ramps from 3 s, draw_off increases demand by 50%.",
+            JSON.stringify(waterSchema)].join("\n")}/>
+      </>}
       <textarea aria-label="Motion proposal" className="w-full bg-slate-950" rows={4} placeholder="Paste motion JSON"
         value={proposal} onChange={e=>{resetReview();setProposal(e.target.value);}}/>
       <button className="rounded bg-slate-700 px-2 py-1" disabled={!proposal.trim()} onClick={()=>void verify()}>Verify motion</button>
     </details>}
     <p role="status">{notice}</p>
     {pending && <>
-      {proposal && <ul className="max-h-36 overflow-y-auto">
+      {pending.water && <div className="space-y-1" data-testid="water-review">
+        <strong>Water hydraulics · {pending.water.input.scenario}</strong>
+        <p>Uncalibrated demo · assumed curves and external demand</p>
+        <p>Full-open equilibrium {pending.water.equilibrium?.toFixed(4) ?? "outside model range"}{pending.water.equilibrium!==null && " m"}</p>
+        <p>Level {pending.water.rows[0].level.toFixed(4)} → {pending.water.rows.at(-1)!.level.toFixed(4)} m over 8 s</p>
+        <p>In {pending.water.supplied.toFixed(6)} m³ · Out {pending.water.withdrawn.toFixed(6)} m³</p>
+        <p>Balance residual {pending.water.residual.toExponential(2)} m³</p>
+        <details><summary>Review SI inputs</summary><pre className="whitespace-pre-wrap break-all">{JSON.stringify(pending.water.input,null,2)}</pre></details>
+      </div>}
+      {proposal && !pending.water && <ul className="max-h-36 overflow-y-auto">
         {pending.simulation.bindings.map(b=><li key={b.part}>{b.part} · {b.samples.map(([t,v])=>t+" s → "+(v*100).toFixed(1)+"%").join(", ")}</li>)}
       </ul>}
       {download && <a className="block underline" download="Simulation.uxml"
