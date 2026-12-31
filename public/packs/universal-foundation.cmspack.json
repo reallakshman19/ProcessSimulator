@@ -1,0 +1,907 @@
+{
+  "schema_version": "universal-pack-v1",
+  "id": "universal-foundation",
+  "version": "1.0.0",
+  "label": "Universal Foundation Primitives",
+  "icon": "\ud83e\uddf1",
+  "description": "Cross-domain reusable tanks, pumps, heat-transfer blocks, transfer lines, and smart socket rules that work in any studio or classroom project.",
+  "author": "CutawayMotionStudio",
+  "license": "MIT",
+  "tags": [
+    "foundation",
+    "cross-domain",
+    "tanks",
+    "pumps"
+  ],
+  "audiences": [
+    "studio",
+    "architect",
+    "kids"
+  ],
+  "geom_macros": [
+    {
+      "schema_version": "macro-geom-v1",
+      "macro_id": "univ.buffer_tank@1",
+      "title": "Universal Cutaway Buffer Tank (Liquid Volume + Top/Side Ports)",
+      "uxml_type": "UNIV_TANK",
+      "inputs_schema": {
+        "od_mm": {
+          "type": "number",
+          "label": "Tank Diameter",
+          "unit": "mm",
+          "min": 800,
+          "max": 4500,
+          "step": 100,
+          "default": 1800
+        },
+        "height_mm": {
+          "type": "number",
+          "label": "Tank Height",
+          "unit": "mm",
+          "min": 1200,
+          "max": 6000,
+          "step": 100,
+          "default": 2800
+        }
+      },
+      "materials": [
+        {
+          "id": "shell",
+          "preset": "steel",
+          "color": "#94a3b8",
+          "metalness": 0.58,
+          "roughness": 0.34,
+          "opacity": 0.48,
+          "edge_outline": true
+        },
+        {
+          "id": "fluid",
+          "preset": "fluid",
+          "color": "#0ea5e9",
+          "metalness": 0.06,
+          "roughness": 0.16,
+          "opacity": 0.84,
+          "wave_amp": 0.04,
+          "wave_speed": 1.4
+        }
+      ],
+      "parts": [
+        {
+          "id": "tank_shell",
+          "name": "Tank Outer Shell",
+          "op": "cylinder",
+          "material": "shell",
+          "clippable": true,
+          "clip_mask": 1,
+          "pos": [
+            0,
+            "$in.height_mm * 0.5",
+            0
+          ],
+          "geom": {
+            "radius": "$in.od_mm * 0.5",
+            "height": "$in.height_mm"
+          }
+        },
+        {
+          "id": "tank_fluid",
+          "name": "Tank Holdup Fluid",
+          "op": "fluid_volume",
+          "material": "fluid",
+          "pos": [
+            0,
+            100,
+            0
+          ],
+          "geom": {
+            "width": "$in.od_mm * 0.78",
+            "max_height": "$in.height_mm * 0.86",
+            "depth": "$in.od_mm * 0.78"
+          }
+        }
+      ],
+      "sockets": {
+        "inlet": {
+          "role": "FLOW_IN",
+          "pos": [
+            "-$in.od_mm * 0.54",
+            "$in.height_mm * 0.78",
+            0
+          ],
+          "dir": [
+            -1,
+            0,
+            0
+          ],
+          "bore_mm": 200
+        },
+        "outlet": {
+          "role": "FLOW_OUT",
+          "pos": [
+            "$in.od_mm * 0.54",
+            "$in.height_mm * 0.18",
+            0
+          ],
+          "dir": [
+            1,
+            0,
+            0
+          ],
+          "bore_mm": 200
+        },
+        "vent": {
+          "role": "VENT",
+          "pos": [
+            0,
+            "$in.height_mm * 1.04",
+            0
+          ],
+          "dir": [
+            0,
+            1,
+            0
+          ],
+          "bore_mm": 150
+        }
+      }
+    },
+    {
+      "schema_version": "macro-geom-v1",
+      "macro_id": "univ.booster_pump@1",
+      "title": "Universal Centrifugal Booster Pump",
+      "uxml_type": "UNIV_PUMP",
+      "inputs_schema": {
+        "casing_r_mm": {
+          "type": "number",
+          "label": "Volute Radius",
+          "unit": "mm",
+          "min": 250,
+          "max": 1200,
+          "step": 50,
+          "default": 520
+        }
+      },
+      "materials": [
+        {
+          "id": "casing",
+          "preset": "anodized",
+          "color": "#0284c7",
+          "metalness": 0.62,
+          "roughness": 0.28,
+          "opacity": 0.62,
+          "edge_outline": true
+        },
+        {
+          "id": "rotor",
+          "preset": "anodized",
+          "color": "#f59e0b",
+          "metalness": 0.7,
+          "roughness": 0.24,
+          "opacity": 1.0
+        }
+      ],
+      "parts": [
+        {
+          "id": "volute",
+          "name": "Pump Volute Casing",
+          "op": "cylinder",
+          "material": "casing",
+          "clippable": true,
+          "clip_mask": 1,
+          "pos": [
+            0,
+            "$in.casing_r_mm",
+            0
+          ],
+          "rot_deg": [
+            90,
+            0,
+            0
+          ],
+          "geom": {
+            "radius": "$in.casing_r_mm",
+            "height": "$in.casing_r_mm * 0.68"
+          }
+        },
+        {
+          "id": "impeller",
+          "name": "Pump Impeller",
+          "op": "cylinder",
+          "material": "rotor",
+          "pos": [
+            0,
+            "$in.casing_r_mm",
+            0
+          ],
+          "rot_deg": [
+            90,
+            0,
+            0
+          ],
+          "geom": {
+            "radius": "$in.casing_r_mm * 0.72",
+            "height": "$in.casing_r_mm * 0.35"
+          }
+        }
+      ],
+      "sockets": {
+        "suction": {
+          "role": "FLOW_IN",
+          "pos": [
+            "-$in.casing_r_mm * 1.1",
+            "$in.casing_r_mm",
+            0
+          ],
+          "dir": [
+            -1,
+            0,
+            0
+          ],
+          "bore_mm": 180
+        },
+        "discharge": {
+          "role": "FLOW_OUT",
+          "pos": [
+            0,
+            "$in.casing_r_mm * 2.1",
+            0
+          ],
+          "dir": [
+            0,
+            1,
+            0
+          ],
+          "bore_mm": 160
+        }
+      }
+    }
+  ],
+  "route_profiles": [
+    {
+      "kind": "generic_transfer",
+      "label": "Universal Transfer Line",
+      "path_mode": "orthogonal_fillet",
+      "section_kind": "tube",
+      "material_preset": "steel",
+      "color": "#1e3a5f",
+      "flow_stripe": true,
+      "flow_color": "#38bdf8",
+      "flow_speed": 1.7,
+      "default_link": {
+        "kind": "flow",
+        "conductance": 3.5,
+        "exponent": 0.5,
+        "one_way": true
+      }
+    },
+    {
+      "kind": "universal_insulated",
+      "label": "Universal Jacketed Line",
+      "path_mode": "orthogonal_fillet",
+      "section_kind": "jacketed_tube",
+      "material_preset": "steel",
+      "color": "#b45309",
+      "jacket_color": "#cbd5e1",
+      "jacket_opacity": 0.45,
+      "flow_stripe": true,
+      "flow_color": "#fde047",
+      "flow_speed": 1.6,
+      "default_link": {
+        "kind": "flow",
+        "conductance": 3.0,
+        "delay_s": 0.35,
+        "one_way": true
+      }
+    }
+  ],
+  "socket_compat_rules": [
+    {
+      "id": "univ_flow",
+      "from_roles": [
+        "FLOW_OUT"
+      ],
+      "to_roles": [
+        "FLOW_IN"
+      ],
+      "default_route_kind": "generic_transfer",
+      "bidirectional": true,
+      "label": "Universal Flow Line"
+    }
+  ],
+  "colormaps": [
+    {
+      "id": "univ_temp",
+      "label": "Universal Temperature",
+      "unit": "C",
+      "minDefault": 10,
+      "maxDefault": 100,
+      "stops": [
+        {
+          "t": 0,
+          "hex": "#0284c7"
+        },
+        {
+          "t": 0.5,
+          "hex": "#22c55e"
+        },
+        {
+          "t": 1,
+          "hex": "#dc2626"
+        }
+      ]
+    }
+  ],
+  "export_templates": [
+    {
+      "id": "univ_csv",
+      "label": "Universal Balance CSV",
+      "format": "csv_table",
+      "filename_suffix": "universal_balance",
+      "sections": [
+        "params",
+        "compartments",
+        "links"
+      ]
+    },
+    {
+      "id": "univ_card",
+      "label": "Universal Report Card (HTML)",
+      "format": "html_card",
+      "filename_suffix": "universal_report",
+      "accent_color": "#0284c7",
+      "include_hypothesis_box": true,
+      "sections": [
+        "params",
+        "compartments",
+        "links",
+        "scenarios"
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "univ_dual_tank_balance",
+      "label": "Universal Pack: Dual-Tank Gravity & Booster Balance",
+      "icon": "\ud83e\uddf1",
+      "subtitle": "Pure .cmspack.json closed-loop tank + booster sim!",
+      "kind": "ir",
+      "audiences": [
+        "studio",
+        "architect",
+        "kids"
+      ],
+      "data": {
+        "schema_version": "motion-scene-ir-v1",
+        "scene_id": "univ_dual_tank_balance",
+        "title": "Universal Foundation: Dual-Tank Gravity & Booster Loop",
+        "description": "Loaded from universal-foundation.cmspack.json with zero compiled pack code \u2014 adjust pump speed and transfer valve to balance both tanks.",
+        "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+        "domain_packs": [
+          "universal-foundation"
+        ],
+        "units": {
+          "length": "m",
+          "time": "s"
+        },
+        "scope_notice": "Illustrative universal fluid balance model.",
+        "solver": {
+          "fixed_dt_s": 0.016,
+          "max_substeps": 4,
+          "particle_capacity": 0,
+          "rng_seed": 2001,
+          "duration_s": 20.0,
+          "loop": true
+        },
+        "params": [
+          {
+            "id": "pump_drive",
+            "label": "Booster Pump Drive",
+            "unit": "x",
+            "value": 0.85,
+            "min": 0.0,
+            "max": 2.0,
+            "step": 0.05,
+            "provenance": "demo_illustrative",
+            "control": "slider"
+          },
+          {
+            "id": "transfer_valve",
+            "label": "Return Valve Opening",
+            "unit": "x",
+            "value": 0.75,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.05,
+            "provenance": "demo_illustrative",
+            "control": "slider"
+          },
+          {
+            "id": "t1_level",
+            "label": "Tank A Level",
+            "unit": "frac",
+            "value": 0.7,
+            "min": 0.0,
+            "max": 1.0,
+            "provenance": "demo_illustrative",
+            "control": "readonly"
+          },
+          {
+            "id": "t2_level",
+            "label": "Tank B Level",
+            "unit": "frac",
+            "value": 0.3,
+            "min": 0.0,
+            "max": 1.0,
+            "provenance": "demo_illustrative",
+            "control": "readonly"
+          },
+          {
+            "id": "t2_temp",
+            "label": "Tank B Temp",
+            "unit": "C",
+            "value": 32.0,
+            "min": 10.0,
+            "max": 100.0,
+            "provenance": "demo_illustrative",
+            "control": "readonly"
+          }
+        ],
+        "rules": [],
+        "sim_network": {
+          "compartments": [
+            {
+              "id": "tank_a",
+              "label": "Supply Tank A",
+              "capacity": 100.0,
+              "initial_inventory": 70.0,
+              "potential_min": 0.0,
+              "potential_max": 10.0,
+              "level_param": "t1_level",
+              "scalars": {
+                "temp": 72.0
+              }
+            },
+            {
+              "id": "tank_b",
+              "label": "Receiver Tank B",
+              "capacity": 100.0,
+              "initial_inventory": 30.0,
+              "potential_min": 0.0,
+              "potential_max": 10.0,
+              "level_param": "t2_level",
+              "scalars": {
+                "temp": 24.0
+              },
+              "scalar_params": {
+                "temp": "t2_temp"
+              }
+            }
+          ],
+          "links": [
+            {
+              "id": "L_PUMP",
+              "label": "Booster Feed",
+              "from_compartment": "tank_a",
+              "to_compartment": "tank_b",
+              "conductance": 3.2,
+              "boost_param": "pump_drive",
+              "boost_gain": 4.5,
+              "one_way": true
+            },
+            {
+              "id": "L_RETURN",
+              "label": "Gravity Return",
+              "from_compartment": "tank_b",
+              "to_compartment": "tank_a",
+              "conductance": 3.4,
+              "opening_param": "transfer_valve",
+              "one_way": false
+            }
+          ]
+        },
+        "scenarios": [
+          {
+            "id": "balanced",
+            "label": "Balanced Circulation",
+            "icon": "\u2696\ufe0f",
+            "param_overrides": {
+              "pump_drive": 0.85,
+              "transfer_valve": 0.75
+            }
+          },
+          {
+            "id": "fill_b",
+            "label": "Pump Over to Tank B",
+            "icon": "\u27a1\ufe0f",
+            "param_overrides": {
+              "pump_drive": 1.8,
+              "transfer_valve": 0.1
+            }
+          },
+          {
+            "id": "gravity_eq",
+            "label": "Pump Off (Equalize)",
+            "icon": "\ud83d\udca7",
+            "param_overrides": {
+              "pump_drive": 0.0,
+              "transfer_valve": 1.0
+            }
+          }
+        ],
+        "lighting": {
+          "preset": "studio",
+          "crease_edges": true,
+          "shadows": true
+        },
+        "camera": {
+          "position": [
+            0,
+            2.2,
+            10.6
+          ],
+          "target": [
+            0,
+            0.8,
+            0
+          ],
+          "fov_deg": 38,
+          "projection": "perspective"
+        },
+        "cutaway": {
+          "enabled": true,
+          "mode": "plane",
+          "axis": "z",
+          "offset": 0.15,
+          "invert": false,
+          "cap_fill": true,
+          "cap_color": "#0284c7",
+          "cap_hatch": true
+        },
+        "materials": [
+          {
+            "id": "m_tank",
+            "preset": "steel",
+            "color": "#94a3b8",
+            "metalness": 0.55,
+            "roughness": 0.35,
+            "opacity": 0.48,
+            "edge_outline": true
+          },
+          {
+            "id": "m_fluid",
+            "preset": "fluid",
+            "color": "#0ea5e9",
+            "metalness": 0.06,
+            "roughness": 0.16,
+            "opacity": 0.85,
+            "wave_amp": 0.04,
+            "wave_speed": 1.4
+          },
+          {
+            "id": "m_line",
+            "preset": "steel",
+            "color": "#1e3a5f",
+            "metalness": 0.48,
+            "roughness": 0.32,
+            "opacity": 0.96,
+            "flow_stripe": true,
+            "flow_speed": 1.5,
+            "flow_color": "#38bdf8"
+          },
+          {
+            "id": "m_pump",
+            "preset": "anodized",
+            "color": "#f59e0b",
+            "metalness": 0.65,
+            "roughness": 0.28,
+            "opacity": 1.0
+          }
+        ],
+        "nodes": [
+          {
+            "id": "tank_a_shell",
+            "parent_id": null,
+            "name": "Supply Tank A",
+            "kind": "cylinder",
+            "material_id": "m_tank",
+            "position": [
+              -2.8,
+              1.0,
+              0
+            ],
+            "rotation_deg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "clippable": true,
+            "bindings": {
+              "compartment_id": "tank_a"
+            },
+            "geom": {
+              "radius": 1.05,
+              "height": 2.6
+            }
+          },
+          {
+            "id": "tank_a_fluid",
+            "parent_id": null,
+            "name": "Tank A Fluid",
+            "kind": "fluid_volume",
+            "material_id": "m_fluid",
+            "position": [
+              -2.8,
+              -0.2,
+              0
+            ],
+            "rotation_deg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "bindings": {
+              "compartment_id": "tank_a",
+              "fill_param": "t1_level"
+            },
+            "geom": {
+              "width": 1.55,
+              "max_height": 2.2,
+              "depth": 1.55
+            }
+          },
+          {
+            "id": "tank_b_shell",
+            "parent_id": null,
+            "name": "Receiver Tank B",
+            "kind": "cylinder",
+            "material_id": "m_tank",
+            "position": [
+              2.8,
+              1.0,
+              0
+            ],
+            "rotation_deg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "clippable": true,
+            "bindings": {
+              "compartment_id": "tank_b",
+              "field_param": "t2_temp",
+              "field_colormap": "univ_temp",
+              "field_min": 15,
+              "field_max": 85,
+              "field_strength": 0.52
+            },
+            "geom": {
+              "radius": 1.05,
+              "height": 2.6
+            }
+          },
+          {
+            "id": "tank_b_fluid",
+            "parent_id": null,
+            "name": "Tank B Fluid",
+            "kind": "fluid_volume",
+            "material_id": "m_fluid",
+            "position": [
+              2.8,
+              -0.2,
+              0
+            ],
+            "rotation_deg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "bindings": {
+              "compartment_id": "tank_b",
+              "fill_param": "t2_level",
+              "field_param": "t2_temp",
+              "field_colormap": "univ_temp",
+              "field_min": 15,
+              "field_max": 85,
+              "field_strength": 0.72
+            },
+            "geom": {
+              "width": 1.55,
+              "max_height": 2.2,
+              "depth": 1.55
+            }
+          },
+          {
+            "id": "booster_rotor",
+            "parent_id": null,
+            "name": "Booster Pump Rotor",
+            "kind": "cylinder",
+            "material_id": "m_pump",
+            "position": [
+              0,
+              1.75,
+              0
+            ],
+            "rotation_deg": [
+              90,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "bindings": {
+              "link_id": "L_PUMP",
+              "spin_param": "pump_drive",
+              "spin_axis": "z",
+              "spin_deg_per_s": -240
+            },
+            "geom": {
+              "radius": 0.45,
+              "height": 0.35
+            }
+          },
+          {
+            "id": "feed_pipe",
+            "parent_id": null,
+            "name": "Booster Feed Line",
+            "kind": "tube",
+            "material_id": "m_line",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation_deg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "bindings": {
+              "link_id": "L_PUMP"
+            },
+            "geom": {
+              "radius": 0.14,
+              "corner_mode": "fillet_elbow",
+              "bend_radius": 0.3,
+              "tubular_segments": 40,
+              "closed": false,
+              "points": [
+                [
+                  -1.75,
+                  1.75,
+                  0
+                ],
+                [
+                  1.75,
+                  1.75,
+                  0
+                ]
+              ]
+            }
+          },
+          {
+            "id": "return_pipe",
+            "parent_id": null,
+            "name": "Gravity Return Line",
+            "kind": "tube",
+            "material_id": "m_line",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation_deg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "bindings": {
+              "link_id": "L_RETURN"
+            },
+            "geom": {
+              "radius": 0.14,
+              "corner_mode": "fillet_elbow",
+              "bend_radius": 0.3,
+              "tubular_segments": 40,
+              "closed": false,
+              "points": [
+                [
+                  1.75,
+                  0.25,
+                  0
+                ],
+                [
+                  -1.75,
+                  0.25,
+                  0
+                ]
+              ]
+            }
+          }
+        ],
+        "emitters": [],
+        "colliders": [],
+        "annotations": [
+          {
+            "id": "ann_a",
+            "kind": "badge",
+            "text": "TANK A",
+            "anchor": [
+              -2.8,
+              2.5,
+              0
+            ],
+            "offset_px": [
+              0,
+              -16
+            ],
+            "param_id": "t1_level",
+            "unit": "frac",
+            "color": "#38bdf8"
+          },
+          {
+            "id": "ann_b",
+            "kind": "badge",
+            "text": "TANK B",
+            "anchor": [
+              2.8,
+              2.5,
+              0
+            ],
+            "offset_px": [
+              0,
+              -16
+            ],
+            "param_id": "t2_temp",
+            "unit": "C",
+            "color": "#f59e0b"
+          }
+        ],
+        "audio_cues": [],
+        "storyboard": [],
+        "timeline": {
+          "tracks": []
+        }
+      }
+    }
+  ]
+}

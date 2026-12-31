@@ -1,0 +1,334 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "demo_authored_actuator_kf",
+  "title": "Demo: Keyframed Actuator & Moving Valve",
+  "description": "Demonstrates node.<id>.position and node.<id>.rotation_deg keyframe tracks created via interactive Timeline Authoring.",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "units": {
+    "length": "m",
+    "time": "s"
+  },
+  "scope_notice": "Illustrative mechanism animation only \u2014 not for mechanical design or force rating.",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 800,
+    "rng_seed": 303,
+    "duration_s": 6.0,
+    "loop": true
+  },
+  "params": [
+    {
+      "id": "flow_cmd",
+      "label": "Flow Pulse",
+      "unit": "x",
+      "value": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    }
+  ],
+  "rules": [],
+  "camera": {
+    "position": [
+      0,
+      0.6,
+      11.5
+    ],
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "fov_deg": 38,
+    "projection": "perspective"
+  },
+  "cutaway": {
+    "enabled": true,
+    "axis": "z",
+    "offset": 0.1,
+    "invert": false
+  },
+  "materials": [
+    {
+      "id": "body_steel",
+      "preset": "steel",
+      "color": "#94a3b8",
+      "metalness": 0.58,
+      "roughness": 0.36,
+      "opacity": 0.45
+    },
+    {
+      "id": "plug_amber",
+      "preset": "steel",
+      "color": "#f59e0b",
+      "metalness": 0.62,
+      "roughness": 0.28,
+      "opacity": 1.0
+    },
+    {
+      "id": "rotor_sky",
+      "preset": "steel",
+      "color": "#38bdf8",
+      "metalness": 0.5,
+      "roughness": 0.3,
+      "opacity": 1.0
+    }
+  ],
+  "imported_assets": [],
+  "nodes": [
+    {
+      "id": "valve_body",
+      "parent_id": null,
+      "name": "Valve Housing",
+      "kind": "capsule",
+      "material_id": "body_steel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "geom": {
+        "radius": 1.45,
+        "length": 3.8
+      }
+    },
+    {
+      "id": "plug_gate",
+      "parent_id": null,
+      "name": "Sliding Gate",
+      "kind": "plate",
+      "material_id": "plug_amber",
+      "position": [
+        0,
+        0.1,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 0.35,
+        "height": 1.6,
+        "depth": 1.8
+      }
+    },
+    {
+      "id": "vane_rotor",
+      "parent_id": null,
+      "name": "Index Vane",
+      "kind": "box",
+      "material_id": "rotor_sky",
+      "position": [
+        -1.8,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 0.9,
+        "height": 0.22,
+        "depth": 0.8
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "id": "flow_stream",
+      "origin": [
+        -3.0,
+        0,
+        0
+      ],
+      "jitter": [
+        0.05,
+        0.25,
+        0.12
+      ],
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "spread_deg": 14,
+      "speed_min": 2.4,
+      "speed_max": 3.2,
+      "rate_per_s": 65,
+      "life_s": 2.2,
+      "size": 0.085,
+      "phase_id": 0,
+      "color": "#38bdf8",
+      "gravity": [
+        0,
+        0,
+        0
+      ],
+      "drag": 0.08,
+      "rate_param": "flow_cmd",
+      "speed_param": "flow_cmd"
+    }
+  ],
+  "colliders": [
+    {
+      "id": "box_bounds",
+      "kind": "kill_outside",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "half_extents": [
+        4.5,
+        2.5,
+        2.0
+      ],
+      "restitution": 0.0
+    }
+  ],
+  "annotations": [
+    {
+      "id": "lbl_gate",
+      "kind": "label",
+      "text": "SLIDING GATE",
+      "subtext": "node.plug_gate.position",
+      "anchor": [
+        0,
+        1.45,
+        0
+      ],
+      "offset_px": [
+        0,
+        -30
+      ]
+    },
+    {
+      "id": "lbl_vane",
+      "kind": "label",
+      "text": "INDEX VANE",
+      "subtext": "node.vane_rotor.rotation_deg",
+      "anchor": [
+        -1.8,
+        0.8,
+        0
+      ],
+      "offset_px": [
+        -35,
+        -30
+      ]
+    }
+  ],
+  "audio_cues": [],
+  "timeline": {
+    "tracks": [
+      {
+        "id": "tr_gate_pos",
+        "target": "node.plug_gate.position",
+        "value_type": "vec3",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "v": [
+              0,
+              -0.35,
+              0
+            ],
+            "ease": "linear"
+          },
+          {
+            "t": 1.6,
+            "v": [
+              0,
+              0.95,
+              0
+            ],
+            "ease": "ease_in_out_cubic"
+          },
+          {
+            "t": 3.5,
+            "v": [
+              0,
+              0.95,
+              0
+            ],
+            "ease": "linear"
+          },
+          {
+            "t": 5.2,
+            "v": [
+              0,
+              -0.35,
+              0
+            ],
+            "ease": "spring_damped"
+          }
+        ]
+      },
+      {
+        "id": "tr_vane_rot",
+        "target": "node.vane_rotor.rotation_deg",
+        "value_type": "vec3",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "v": [
+              0,
+              0,
+              0
+            ],
+            "ease": "linear"
+          },
+          {
+            "t": 3.0,
+            "v": [
+              0,
+              0,
+              180
+            ],
+            "ease": "ease_in_out_cubic"
+          },
+          {
+            "t": 6.0,
+            "v": [
+              0,
+              0,
+              360
+            ],
+            "ease": "linear"
+          }
+        ]
+      }
+    ]
+  }
+}

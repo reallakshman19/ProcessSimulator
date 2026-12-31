@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/motion-core",
+  "crates/motion-wasm",
+]
+
+[workspace.package]
+version = "0.22.0"
+edition = "2021"
+license = "MIT"

@@ -1,0 +1,45 @@
+{
+  "name": "cutaway-motion-studio",
+  "version": "0.22.0",
+  "private": true,
+  "type": "module",
+  "description": "Generalized 5-layer zero-backend 3D simulation & cutaway studio with Universal Compartment-Link Flow/Thermal Network + PID Control, Pluggable Domain Packs (Process Piping, Architecture, Mechanical, Kids STEM, Lazy Microgrid) + Runtime UniversalPackV1 (.cmspack.json), Swappable Audience UI Shells (Pro Studio, Architect & BIM, Kids Lab), Universal Dynamic Table, 2-Stage Agent Pipeline, Chat-to-UXML Studio V2 + Dry-Run Verifier, High-Fidelity CEG Importer, and Rust/WASM Core.",
+  "scripts": {
+    "dev": "vite",
+    "build:wasm": "cargo build --manifest-path rust/Cargo.toml -p motion-wasm --target wasm32-unknown-unknown --release && wasm-bindgen --target web --no-typescript --out-dir src/wasm/pkg rust/target/wasm32-unknown-unknown/release/motion_wasm.wasm",
+    "setup:occt": "node scripts/setup-occt.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "preview": "vite preview",
+    "serve:subpath": "node tests/e2e/subpath-server.mjs",
+    "test:e2e": "playwright test",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:gates": "node scripts/check_dist_gates.mjs",
+    "ai:to-uxml": "node scripts/ai_to_uxml.mjs"
+  },
+  "dependencies": {
+    "@react-three/drei": "^9.120.4",
+    "@react-three/fiber": "^8.17.10",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.170.0",
+    "zustand": "^5.0.2"
+  },
+  "optionalDependencies": {
+    "occt-import-js": "0.0.23"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.170.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.16",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "vitest": "^3.0.5"
+  }
+}

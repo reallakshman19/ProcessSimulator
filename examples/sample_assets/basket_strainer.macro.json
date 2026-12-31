@@ -1,0 +1,93 @@
+{
+  "schema_version": "macro-geom-v1",
+  "macro_id": "custom.basket_strainer@1",
+  "title": "Basket Strainer (Custom User Macro)",
+  "uxml_type": "VESSEL_VERTICAL",
+  "inputs_schema": {
+    "od_mm": {
+      "type": "number",
+      "label": "Body OD",
+      "unit": "mm",
+      "min": 200,
+      "max": 2000,
+      "default": 600
+    },
+    "height_mm": {
+      "type": "number",
+      "label": "Height",
+      "unit": "mm",
+      "min": 400,
+      "max": 3000,
+      "default": 1200
+    }
+  },
+  "materials": [
+    {
+      "id": "body",
+      "preset": "steel",
+      "color": "#64748b",
+      "metalness": 0.6,
+      "roughness": 0.35,
+      "opacity": 0.55
+    },
+    {
+      "id": "screen",
+      "preset": "mesh",
+      "color": "#f59e0b",
+      "metalness": 0.5,
+      "roughness": 0.5,
+      "opacity": 0.9
+    }
+  ],
+  "parts": [
+    {
+      "id": "housing",
+      "op": "cylinder",
+      "material": "body",
+      "clippable": true,
+      "geom": {
+        "radius": "$in.od_mm * 0.5",
+        "height": "$in.height_mm"
+      }
+    },
+    {
+      "id": "basket",
+      "op": "cylinder",
+      "material": "screen",
+      "geom": {
+        "radius": "$in.od_mm * 0.34",
+        "height": "$in.height_mm * 0.72"
+      }
+    }
+  ],
+  "sockets": {
+    "inlet": {
+      "role": "INLET",
+      "pos": [
+        "-$in.od_mm * 0.6",
+        "$in.height_mm * 0.2",
+        0
+      ],
+      "dir": [
+        -1,
+        0,
+        0
+      ],
+      "bore_mm": "$in.od_mm * 0.35"
+    },
+    "outlet": {
+      "role": "OUTLET",
+      "pos": [
+        "$in.od_mm * 0.6",
+        "-$in.height_mm * 0.2",
+        0
+      ],
+      "dir": [
+        1,
+        0,
+        0
+      ],
+      "bore_mm": "$in.od_mm * 0.35"
+    }
+  }
+}

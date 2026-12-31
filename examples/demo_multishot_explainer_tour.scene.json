@@ -1,0 +1,216 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "demo_multishot_explainer_tour",
+  "title": "Demo: Multi-Shot Explainer Tour",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "units": {
+    "length": "m",
+    "time": "s"
+  },
+  "scope_notice": "Illustrative explainer tour.",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 600,
+    "rng_seed": 2027,
+    "duration_s": 12,
+    "loop": true
+  },
+  "params": [
+    {
+      "id": "inlet_flow",
+      "label": "Inlet Stream",
+      "unit": "x",
+      "value": 1.15,
+      "min": 0,
+      "max": 2.2,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    }
+  ],
+  "rules": [],
+  "camera": {
+    "position": [
+      -3.6,
+      0.5,
+      8.2
+    ],
+    "target": [
+      -2.4,
+      0.1,
+      0
+    ],
+    "fov_deg": 36,
+    "projection": "perspective",
+    "path_mode": "catmull_rom_spline"
+  },
+  "cutaway": {
+    "enabled": true,
+    "axis": "z",
+    "offset": 0.2,
+    "invert": false,
+    "cap_fill": true,
+    "cap_color": "#f97316",
+    "cap_hatch": true
+  },
+  "materials": [
+    {
+      "id": "shell_steel",
+      "preset": "steel",
+      "color": "#cbd5e1",
+      "metalness": 0.58,
+      "roughness": 0.36,
+      "opacity": 0.44
+    }
+  ],
+  "imported_assets": [],
+  "nodes": [
+    {
+      "id": "main_shell",
+      "parent_id": null,
+      "name": "Cutaway Housing",
+      "kind": "capsule",
+      "material_id": "shell_steel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "geom": {
+        "radius": 1.65,
+        "length": 5
+      }
+    }
+  ],
+  "emitters": [],
+  "colliders": [],
+  "annotations": [],
+  "audio_cues": [],
+  "storyboard": [
+    {
+      "id": "shot_1",
+      "title": "1. Inlet Entry",
+      "caption": "Upstream framing.",
+      "start_s": 0,
+      "end_s": 6,
+      "camera_position": [
+        -3.6,
+        0.5,
+        8.2
+      ],
+      "camera_target": [
+        -2.4,
+        0.1,
+        0
+      ],
+      "fov_deg": 36,
+      "ease": "ease_in_out_cubic",
+      "explode_factor": 0
+    },
+    {
+      "id": "shot_2",
+      "title": "2. Full Overview",
+      "caption": "Complete cutaway elevation.",
+      "start_s": 6,
+      "end_s": 12,
+      "camera_position": [
+        0,
+        1.1,
+        13.8
+      ],
+      "camera_target": [
+        0,
+        0.25,
+        0
+      ],
+      "fov_deg": 38,
+      "ease": "ease_in_out_cubic",
+      "explode_factor": 0
+    }
+  ],
+  "timeline": {
+    "tracks": [
+      {
+        "id": "cam_pos",
+        "target": "camera.position",
+        "value_type": "vec3",
+        "keyframes": [
+          {
+            "t": 0,
+            "v": [
+              -3.6,
+              0.5,
+              8.2
+            ],
+            "ease": "linear"
+          },
+          {
+            "t": 6,
+            "v": [
+              0,
+              1.1,
+              13.8
+            ],
+            "ease": "ease_in_out_cubic"
+          },
+          {
+            "t": 12,
+            "v": [
+              -3.6,
+              0.5,
+              8.2
+            ],
+            "ease": "ease_in_out_cubic"
+          }
+        ]
+      },
+      {
+        "id": "cam_tgt",
+        "target": "camera.target",
+        "value_type": "vec3",
+        "keyframes": [
+          {
+            "t": 0,
+            "v": [
+              -2.4,
+              0.1,
+              0
+            ],
+            "ease": "linear"
+          },
+          {
+            "t": 6,
+            "v": [
+              0,
+              0.25,
+              0
+            ],
+            "ease": "ease_in_out_cubic"
+          },
+          {
+            "t": 12,
+            "v": [
+              -2.4,
+              0.1,
+              0
+            ],
+            "ease": "ease_in_out_cubic"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,715 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "demo_process_network_pid",
+  "title": "Closed-Loop Process Simulation (Compartment-Link Network + PID + Upsets)",
+  "description": "Real-time pressure-flow balance across feed pump, surge drum, PID level/pressure control valve, thermal mixing, and relief pop \u2014 with 1-click upset scenarios.",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "domain_packs": [
+    "process-piping"
+  ],
+  "units": {
+    "length": "m",
+    "time": "s"
+  },
+  "scope_notice": "Illustrative dynamic process network simulation (effort-flow + PID).",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 600,
+    "rng_seed": 707,
+    "duration_s": 30.0,
+    "loop": true
+  },
+  "params": [
+    {
+      "id": "pump_speed",
+      "label": "Feed Pump Speed",
+      "unit": "x",
+      "value": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "level_sp",
+      "label": "LIC Level Setpoint",
+      "unit": "frac",
+      "value": 0.55,
+      "min": 0.15,
+      "max": 0.85,
+      "step": 0.02,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "outlet_block",
+      "label": "Outlet Valve Health",
+      "unit": "x",
+      "value": 1.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "drum_level",
+      "label": "Drum Level (PV)",
+      "unit": "frac",
+      "value": 0.5,
+      "min": 0.0,
+      "max": 1.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "drum_pressure",
+      "label": "Drum Pressure",
+      "unit": "bar",
+      "value": 5.0,
+      "min": 0.0,
+      "max": 12.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "drum_temp",
+      "label": "Drum Fluid Temp",
+      "unit": "C",
+      "value": 45.0,
+      "min": 10.0,
+      "max": 120.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "lic_valve_op",
+      "label": "LIC Outlet Valve %OP",
+      "unit": "x",
+      "value": 0.5,
+      "min": 0.0,
+      "max": 1.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "eff_outlet_open",
+      "label": "Effective Outlet Open",
+      "unit": "x",
+      "value": 0.5,
+      "min": 0.0,
+      "max": 1.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "inlet_flow",
+      "label": "Inlet Flow",
+      "unit": "u/s",
+      "value": 0.0,
+      "min": 0.0,
+      "max": 30.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "relief_flow",
+      "label": "PSV Relief Flow",
+      "unit": "u/s",
+      "value": 0.0,
+      "min": 0.0,
+      "max": 30.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    }
+  ],
+  "rules": [
+    {
+      "id": "r_lic_pid",
+      "kind": "pid",
+      "input_param": "drum_level",
+      "setpoint_param": "level_sp",
+      "output_param": "lic_valve_op",
+      "kp": 2.4,
+      "ki": 0.65,
+      "kd": 0.12,
+      "bias": 0.45,
+      "out_min": 0.05,
+      "out_max": 1.0,
+      "reverse_acting": true
+    },
+    {
+      "id": "r_eff_open",
+      "kind": "expr",
+      "output_param": "eff_outlet_open",
+      "expression": "lic_valve_op * outlet_block"
+    }
+  ],
+  "sim_network": {
+    "compartments": [
+      {
+        "id": "feed_hdr",
+        "label": "Hot Feed Header",
+        "capacity": 100.0,
+        "initial_inventory": 60.0,
+        "potential_min": 0.0,
+        "potential_max": 10.0,
+        "is_boundary": true,
+        "scalars": {
+          "temp": 85.0
+        }
+      },
+      {
+        "id": "surge_drum",
+        "label": "Surge Drum V-101",
+        "capacity": 100.0,
+        "initial_inventory": 50.0,
+        "potential_min": 0.0,
+        "potential_max": 10.0,
+        "scalars": {
+          "temp": 42.0
+        },
+        "scalar_sources": {
+          "temp": -6.0
+        },
+        "level_param": "drum_level",
+        "potential_param": "drum_pressure",
+        "scalar_params": {
+          "temp": "drum_temp"
+        }
+      },
+      {
+        "id": "downstream",
+        "label": "Product Header",
+        "capacity": 100.0,
+        "initial_inventory": 10.0,
+        "potential_min": 0.0,
+        "potential_max": 10.0,
+        "is_boundary": true,
+        "scalars": {
+          "temp": 30.0
+        }
+      },
+      {
+        "id": "flare",
+        "label": "Flare Stack",
+        "capacity": 100.0,
+        "initial_inventory": 0.0,
+        "potential_min": 0.0,
+        "potential_max": 10.0,
+        "is_boundary": true,
+        "scalars": {
+          "temp": 25.0
+        }
+      }
+    ],
+    "links": [
+      {
+        "id": "L_INLET",
+        "label": "Pump Discharge",
+        "from_compartment": "feed_hdr",
+        "to_compartment": "surge_drum",
+        "conductance": 3.5,
+        "exponent": 0.5,
+        "boost_param": "pump_speed",
+        "boost_gain": 4.2,
+        "one_way": true,
+        "flow_param": "inlet_flow"
+      },
+      {
+        "id": "L_OUTLET",
+        "label": "LIC Control Valve",
+        "from_compartment": "surge_drum",
+        "to_compartment": "downstream",
+        "conductance": 7.5,
+        "exponent": 0.5,
+        "opening_param": "eff_outlet_open",
+        "one_way": true
+      },
+      {
+        "id": "L_PSV",
+        "label": "Safety Relief PSV",
+        "from_compartment": "surge_drum",
+        "to_compartment": "flare",
+        "conductance": 9.0,
+        "exponent": 0.5,
+        "relief_threshold": 8.0,
+        "one_way": true,
+        "flow_param": "relief_flow"
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "normal",
+      "label": "Normal Auto PID",
+      "icon": "\u2705",
+      "param_overrides": {
+        "pump_speed": 1.0,
+        "outlet_block": 1.0,
+        "level_sp": 0.55
+      }
+    },
+    {
+      "id": "blocked",
+      "label": "Blocked Outlet!",
+      "icon": "\ud83d\udea8",
+      "description": "Closes downstream valve -> pressure spikes -> PSV pops!",
+      "param_overrides": {
+        "pump_speed": 1.4,
+        "outlet_block": 0.0
+      }
+    },
+    {
+      "id": "pump_trip",
+      "label": "Pump Trip",
+      "icon": "\u26a0\ufe0f",
+      "description": "Cuts feed pump -> LIC throttles shut to hold level.",
+      "param_overrides": {
+        "pump_speed": 0.0,
+        "outlet_block": 1.0
+      }
+    },
+    {
+      "id": "surge",
+      "label": "Feed Surge",
+      "icon": "\ud83c\udf0a",
+      "description": "High feed rate -> LIC opens to hold setpoint.",
+      "param_overrides": {
+        "pump_speed": 1.85,
+        "outlet_block": 1.0
+      }
+    }
+  ],
+  "lighting": {
+    "preset": "studio",
+    "crease_edges": true,
+    "shadows": true
+  },
+  "camera": {
+    "position": [
+      0.0,
+      1.8,
+      12.2
+    ],
+    "target": [
+      0.0,
+      0.2,
+      0.0
+    ],
+    "fov_deg": 38,
+    "projection": "perspective"
+  },
+  "cutaway": {
+    "enabled": true,
+    "mode": "plane",
+    "axis": "z",
+    "offset": 0.15,
+    "invert": false,
+    "cap_fill": true,
+    "cap_color": "#f97316",
+    "cap_hatch": true
+  },
+  "materials": [
+    {
+      "id": "m_shell",
+      "preset": "steel",
+      "color": "#94a3b8",
+      "metalness": 0.6,
+      "roughness": 0.34,
+      "opacity": 0.55
+    },
+    {
+      "id": "m_fluid",
+      "preset": "fluid",
+      "color": "#0ea5e9",
+      "metalness": 0.05,
+      "roughness": 0.15,
+      "opacity": 0.85,
+      "wave_amp": 0.05,
+      "wave_speed": 1.6
+    },
+    {
+      "id": "m_pipe",
+      "preset": "steel",
+      "color": "#1e3a5f",
+      "metalness": 0.5,
+      "roughness": 0.3,
+      "opacity": 0.96,
+      "flow_stripe": true,
+      "flow_speed": 0.6,
+      "flow_color": "#38bdf8"
+    },
+    {
+      "id": "m_pump",
+      "preset": "anodized",
+      "color": "#f59e0b",
+      "metalness": 0.65,
+      "roughness": 0.28,
+      "opacity": 1.0
+    },
+    {
+      "id": "m_psv",
+      "preset": "emissive",
+      "color": "#ef4444",
+      "emissive": "#ef4444",
+      "metalness": 0.3,
+      "roughness": 0.3,
+      "opacity": 1.0
+    }
+  ],
+  "nodes": [
+    {
+      "id": "drum_shell",
+      "parent_id": null,
+      "name": "Surge Drum V-101",
+      "kind": "capsule",
+      "material_id": "m_shell",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "geom": {
+        "radius": 1.35,
+        "length": 3.4
+      }
+    },
+    {
+      "id": "drum_liquid",
+      "parent_id": null,
+      "name": "Drum Holdup Liquid",
+      "kind": "fluid_volume",
+      "material_id": "m_fluid",
+      "position": [
+        0,
+        -1.2,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "fill_param": "drum_level"
+      },
+      "geom": {
+        "width": 3.6,
+        "max_height": 2.3,
+        "depth": 2.1
+      }
+    },
+    {
+      "id": "feed_pump",
+      "parent_id": null,
+      "name": "Feed Pump Rotor",
+      "kind": "cylinder",
+      "material_id": "m_pump",
+      "position": [
+        -4.4,
+        -0.4,
+        0
+      ],
+      "rotation_deg": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "spin_param": "pump_speed",
+        "spin_axis": "z",
+        "spin_deg_per_s": -260
+      },
+      "geom": {
+        "radius": 0.65,
+        "height": 0.4
+      }
+    },
+    {
+      "id": "inlet_pipe",
+      "parent_id": null,
+      "name": "Pump Discharge Header",
+      "kind": "tube",
+      "material_id": "m_pipe",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "flow_param": "inlet_flow"
+      },
+      "geom": {
+        "radius": 0.16,
+        "corner_mode": "fillet_elbow",
+        "bend_radius": 0.35,
+        "tubular_segments": 48,
+        "closed": false,
+        "points": [
+          [
+            -4.4,
+            0.25,
+            0
+          ],
+          [
+            -4.4,
+            0.85,
+            0
+          ],
+          [
+            -2.5,
+            0.85,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "outlet_pipe",
+      "parent_id": null,
+      "name": "LIC Outlet Line",
+      "kind": "tube",
+      "material_id": "m_pipe",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "flow_param": "eff_outlet_open"
+      },
+      "geom": {
+        "radius": 0.15,
+        "corner_mode": "fillet_elbow",
+        "bend_radius": 0.35,
+        "tubular_segments": 48,
+        "closed": false,
+        "points": [
+          [
+            2.5,
+            -0.6,
+            0
+          ],
+          [
+            4.5,
+            -0.6,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "lic_valve_plug",
+      "parent_id": null,
+      "name": "LIC Control Valve Stem",
+      "kind": "box",
+      "material_id": "m_pump",
+      "position": [
+        3.5,
+        -0.35,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "translate_param": "eff_outlet_open",
+        "translate_axis": "y",
+        "translate_scale": 0.45
+      },
+      "geom": {
+        "width": 0.36,
+        "height": 0.6,
+        "depth": 0.36
+      }
+    },
+    {
+      "id": "psv_body",
+      "parent_id": null,
+      "name": "PSV Relief Valve",
+      "kind": "cylinder",
+      "material_id": "m_psv",
+      "position": [
+        0,
+        1.75,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "emissive_param": "relief_flow"
+      },
+      "geom": {
+        "radius": 0.22,
+        "height": 0.85
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "id": "em_psv",
+      "origin": [
+        0,
+        2.25,
+        0
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread_deg": 24,
+      "speed_min": 2.0,
+      "speed_max": 3.8,
+      "rate_per_s": 14,
+      "life_s": 1.2,
+      "size": 0.11,
+      "phase_id": 1,
+      "color": "#f97316",
+      "gravity": [
+        0,
+        0.4,
+        0
+      ],
+      "drag": 0.3,
+      "rate_param": "relief_flow",
+      "speed_param": "relief_flow"
+    }
+  ],
+  "colliders": [],
+  "annotations": [
+    {
+      "id": "ann_p",
+      "kind": "gauge",
+      "text": "PT-101",
+      "anchor": [
+        0,
+        1.5,
+        0
+      ],
+      "offset_px": [
+        -70,
+        -45
+      ],
+      "param_id": "drum_pressure",
+      "unit": "bar",
+      "min": 0,
+      "max": 10,
+      "warn_at": 8.0
+    },
+    {
+      "id": "ann_l",
+      "kind": "badge",
+      "text": "LT-101",
+      "anchor": [
+        0,
+        -0.3,
+        0
+      ],
+      "offset_px": [
+        75,
+        -15
+      ],
+      "param_id": "drum_level",
+      "unit": "frac",
+      "color": "#38bdf8"
+    },
+    {
+      "id": "ann_t",
+      "kind": "badge",
+      "text": "TT-101",
+      "anchor": [
+        -1.2,
+        0.4,
+        0
+      ],
+      "offset_px": [
+        0,
+        -35
+      ],
+      "param_id": "drum_temp",
+      "unit": "C",
+      "color": "#f59e0b"
+    }
+  ],
+  "audio_cues": [
+    {
+      "id": "aud_psv",
+      "kind": "noise_hiss",
+      "param_id": "relief_flow",
+      "min_val": 0.1,
+      "max_val": 10.0,
+      "gain": 0.18
+    }
+  ],
+  "storyboard": [],
+  "timeline": {
+    "tracks": []
+  }
+}

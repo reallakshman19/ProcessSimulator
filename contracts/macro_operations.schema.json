@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.studio/contracts/macro_operations.schema.json",
+  "title": "MacroOperationsV1",
+  "description": "Declarative AI-executable operations covering all SceneIr modeling, kinematics, network, PID, cutaway, lighting, annotation, material, and keyframe edits.",
+  "type": "object",
+  "required": ["schema_version", "operations"],
+  "properties": {
+    "schema_version": { "const": "macro-operations-v1" },
+    "title": { "type": "string" },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/MacroPatchOperation" }
+    }
+  },
+  "$defs": {
+    "MacroPatchOperation": {
+      "type": "object",
+      "required": ["op"],
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "set_scene_meta", "set_solver", "set_camera", "set_cutaway", "set_lighting",
+            "upsert_param", "delete_param",
+            "upsert_rule", "delete_rule",
+            "upsert_material", "delete_material",
+            "upsert_node", "patch_node", "rename_node", "delete_node",
+            "upsert_annotation", "delete_annotation",
+            "upsert_joint", "delete_joint",
+            "upsert_compartment", "delete_compartment",
+            "upsert_flow_link", "delete_flow_link",
+            "upsert_scenario", "delete_scenario",
+            "upsert_emitter", "delete_emitter",
+            "upsert_collider", "delete_collider",
+            "upsert_audio_cue", "delete_audio_cue",
+            "upsert_storyboard_shot", "delete_storyboard_shot", "sync_storyboard",
+            "upsert_track", "delete_track", "upsert_keyframe", "delete_keyframe", "shift_keyframes",
+            "batch_shift_nodes",
+            "patch_macro_instance", "upsert_socket_route", "delete_socket_route"
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

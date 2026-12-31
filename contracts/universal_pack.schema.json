@@ -1,0 +1,420 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.studio/contracts/universal_pack.schema.json",
+  "title": "UniversalPackV1",
+  "description": "100% declarative, zero-code portable domain pack (.cmspack.json) for CutawayMotionStudio.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "version",
+    "label",
+    "description",
+    "audiences"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "universal-pack-v1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,48}$"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "icon": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "author": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "audiences": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "geom_macros": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "sim_macros": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "material_swatches": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "route_profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "label",
+          "path_mode",
+          "section_kind",
+          "color"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,36}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path_mode": {
+            "type": "string",
+            "enum": [
+              "orthogonal_fillet",
+              "catmull_sag",
+              "twin_parallel",
+              "straight"
+            ]
+          },
+          "section_kind": {
+            "type": "string",
+            "enum": [
+              "tube",
+              "rect_box",
+              "jacketed_tube"
+            ]
+          },
+          "material_preset": {
+            "type": "string",
+            "enum": [
+              "steel",
+              "matte",
+              "glass",
+              "fluid",
+              "emissive",
+              "mesh",
+              "concrete",
+              "masonry",
+              "timber",
+              "plaster",
+              "clay",
+              "anodized"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "secondary_color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "jacket_color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "jacket_opacity": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 1.0
+          },
+          "flow_stripe": {
+            "type": "boolean"
+          },
+          "flow_color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "flow_speed": {
+            "type": "number"
+          },
+          "radius_scale": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 4.0
+          },
+          "sag_ratio": {
+            "type": "number",
+            "minimum": -1.0,
+            "maximum": 1.0
+          },
+          "separation_ratio": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 4.0
+          },
+          "clip_mask": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_link": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "flow",
+                  "heat_transfer"
+                ]
+              },
+              "conductance": {
+                "type": "number",
+                "minimum": 0
+              },
+              "exponent": {
+                "type": "number",
+                "minimum": 0.2,
+                "maximum": 2.0
+              },
+              "one_way": {
+                "type": "boolean"
+              },
+              "delay_s": {
+                "type": "number",
+                "minimum": 0
+              },
+              "exchange_scalar": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "socket_compat_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from_roles",
+          "to_roles",
+          "default_route_kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "from_roles": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "to_roles": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_route_kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bidirectional": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "colormaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "stops"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string"
+          },
+          "minDefault": {
+            "type": "number"
+          },
+          "maxDefault": {
+            "type": "number"
+          },
+          "stops": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": [
+                "t",
+                "hex"
+              ],
+              "properties": {
+                "t": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "hex": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "export_templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "format",
+          "sections"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv_table",
+              "html_card"
+            ]
+          },
+          "filename_suffix": {
+            "type": "string"
+          },
+          "title_prefix": {
+            "type": "string"
+          },
+          "accent_color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "include_hypothesis_box": {
+            "type": "boolean"
+          },
+          "sections": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "params",
+                "compartments",
+                "links",
+                "nodes",
+                "joints",
+                "scenarios"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "presets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "audiences",
+          "data"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "icon": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ir",
+              "macro"
+            ]
+          },
+          "audiences": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "data": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

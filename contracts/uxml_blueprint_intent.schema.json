@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.studio/contracts/uxml_blueprint_intent.schema.json",
+  "title": "UxmlBlueprintIntentV1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "provenance",
+    "units",
+    "title"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "uxml-blueprint-intent-v1"
+    },
+    "provenance": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "units": {
+      "type": "object"
+    },
+    "equipment": {
+      "type": "array"
+    },
+    "routes": {
+      "type": "array"
+    },
+    "animation_hints": {
+      "type": "object"
+    }
+  }
+}

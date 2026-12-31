@@ -1,0 +1,34 @@
+name: Deploy CutawayMotionStudio to GitHub Pages
+on:
+  workflow_dispatch:
+    inputs:
+      include_occt: { description: "Bundle optional local occt-import-js WASM", required: false, default: "false", type: choice, options: ["false", "true"] }
+  push: { branches: [main] }
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: wasm32-unknown-unknown }
+      - run: cargo build --manifest-path rust/Cargo.toml -p motion-wasm --target wasm32-unknown-unknown --release
+      - run: cargo install wasm-bindgen-cli --version 0.2.100 --locked
+      - run: mkdir -p src/wasm/pkg && wasm-bindgen --target web --no-typescript --out-dir src/wasm/pkg rust/target/wasm32-unknown-unknown/release/motion_wasm.wasm
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm install --no-audit --no-fund
+      - if: ${{ inputs.include_occt == 'true' }}
+        run: npm run setup:occt
+      - run: npx tsc --noEmit && npm test && npm run build && touch dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+  deploy:
+    environment: { name: github-pages, url: "${{ steps.deployment.outputs.page_url }}" }
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

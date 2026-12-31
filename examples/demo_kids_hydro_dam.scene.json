@@ -1,0 +1,702 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "demo_kids_hydro_dam",
+  "title": "Hydroelectric Dam & Clean Energy Lab",
+  "description": "Watch rain fill the dam reservoir! Open the spillway gate to spin the water turbine and light up the eco-house.",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "domain_packs": [
+    "kids-stem"
+  ],
+  "units": {
+    "length": "m",
+    "time": "s"
+  },
+  "scope_notice": "Kids STEM interactive water-to-electricity model.",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 600,
+    "rng_seed": 303,
+    "duration_s": 20.0,
+    "loop": true
+  },
+  "params": [
+    {
+      "id": "rain_in",
+      "label": "Rainfall",
+      "unit": "x",
+      "value": 1.0,
+      "min": 0.0,
+      "max": 2.5,
+      "step": 0.1,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "gate_open",
+      "label": "Turbine Gate",
+      "unit": "x",
+      "value": 0.65,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "reservoir_lvl",
+      "label": "Water Level",
+      "unit": "frac",
+      "value": 0.6,
+      "min": 0.0,
+      "max": 1.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "turbine_flow",
+      "label": "Turbine Flow",
+      "unit": "u/s",
+      "value": 2.0,
+      "min": 0.0,
+      "max": 12.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "clean_power",
+      "label": "Clean Power",
+      "unit": "kW",
+      "value": 80.0,
+      "min": 0.0,
+      "max": 300.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "bulb_glow",
+      "label": "House Brightness",
+      "unit": "x",
+      "value": 0.5,
+      "min": 0.0,
+      "max": 1.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    }
+  ],
+  "rules": [
+    {
+      "id": "r_pwr",
+      "kind": "expr",
+      "output_param": "clean_power",
+      "expression": "38 * turbine_flow"
+    },
+    {
+      "id": "r_glow",
+      "kind": "linear_map",
+      "input_param": "clean_power",
+      "output_param": "bulb_glow",
+      "in_min": 0,
+      "in_max": 220,
+      "out_min": 0.0,
+      "out_max": 1.0
+    }
+  ],
+  "sim_network": {
+    "compartments": [
+      {
+        "id": "lake",
+        "label": "Dam Reservoir",
+        "capacity": 80.0,
+        "initial_inventory": 48.0,
+        "potential_min": 0.0,
+        "potential_max": 10.0,
+        "source_param": "rain_in",
+        "source_gain": 4.2,
+        "level_param": "reservoir_lvl"
+      },
+      {
+        "id": "river",
+        "label": "Downstream River",
+        "capacity": 100.0,
+        "initial_inventory": 5.0,
+        "potential_min": 0.0,
+        "potential_max": 10.0,
+        "is_boundary": true
+      }
+    ],
+    "links": [
+      {
+        "id": "L_TURBINE",
+        "from_compartment": "lake",
+        "to_compartment": "river",
+        "conductance": 3.2,
+        "exponent": 0.5,
+        "opening_param": "gate_open",
+        "one_way": true,
+        "flow_param": "turbine_flow"
+      },
+      {
+        "id": "L_SPILL",
+        "from_compartment": "lake",
+        "to_compartment": "river",
+        "conductance": 5.0,
+        "exponent": 0.5,
+        "relief_threshold": 8.8,
+        "one_way": true
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "storm",
+      "label": "Rainstorm!",
+      "icon": "\u26c8\ufe0f",
+      "param_overrides": {
+        "rain_in": 2.3,
+        "gate_open": 0.9
+      }
+    },
+    {
+      "id": "drought",
+      "label": "Dry Summer",
+      "icon": "\ud83c\udf35",
+      "param_overrides": {
+        "rain_in": 0.0,
+        "gate_open": 0.8
+      }
+    },
+    {
+      "id": "close_gate",
+      "label": "Close Dam Gate",
+      "icon": "\ud83d\udea7",
+      "param_overrides": {
+        "rain_in": 1.4,
+        "gate_open": 0.0
+      }
+    },
+    {
+      "id": "full_power",
+      "label": "Max Power!",
+      "icon": "\u26a1",
+      "param_overrides": {
+        "rain_in": 1.6,
+        "gate_open": 1.0
+      }
+    }
+  ],
+  "lighting": {
+    "preset": "daylight",
+    "sun_azimuth_deg": 42,
+    "sun_elevation_deg": 55,
+    "crease_edges": true,
+    "shadows": true
+  },
+  "camera": {
+    "position": [
+      0.8,
+      3.2,
+      12.0
+    ],
+    "target": [
+      0.2,
+      0.8,
+      0.0
+    ],
+    "fov_deg": 38,
+    "projection": "perspective"
+  },
+  "cutaway": {
+    "enabled": false,
+    "mode": "plane",
+    "axis": "z",
+    "offset": 0.2,
+    "invert": false,
+    "cap_fill": true,
+    "cap_color": "#0ea5e9"
+  },
+  "materials": [
+    {
+      "id": "m_conc",
+      "preset": "concrete",
+      "color": "#cbd5e1",
+      "metalness": 0.06,
+      "roughness": 0.85,
+      "opacity": 1.0,
+      "edge_outline": true
+    },
+    {
+      "id": "m_water",
+      "preset": "fluid",
+      "color": "#0ea5e9",
+      "metalness": 0.05,
+      "roughness": 0.15,
+      "opacity": 0.84,
+      "wave_amp": 0.06,
+      "wave_speed": 1.8
+    },
+    {
+      "id": "m_turb",
+      "preset": "anodized",
+      "color": "#f59e0b",
+      "metalness": 0.65,
+      "roughness": 0.25,
+      "opacity": 1.0,
+      "edge_outline": true
+    },
+    {
+      "id": "m_wire",
+      "preset": "steel",
+      "color": "#92400e",
+      "metalness": 0.6,
+      "roughness": 0.3,
+      "opacity": 1.0,
+      "flow_stripe": true,
+      "flow_speed": 2.2,
+      "flow_color": "#facc15"
+    },
+    {
+      "id": "m_house",
+      "preset": "plaster",
+      "color": "#fde68a",
+      "metalness": 0.02,
+      "roughness": 0.88,
+      "opacity": 1.0,
+      "edge_outline": true
+    },
+    {
+      "id": "m_bulb",
+      "preset": "emissive",
+      "color": "#facc15",
+      "emissive": "#facc15",
+      "metalness": 0.1,
+      "roughness": 0.2,
+      "opacity": 1.0
+    }
+  ],
+  "nodes": [
+    {
+      "id": "dam_wall",
+      "parent_id": null,
+      "name": "Concrete Dam Wall",
+      "kind": "box",
+      "material_id": "m_conc",
+      "position": [
+        -0.8,
+        1.2,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "geom": {
+        "width": 0.9,
+        "height": 3.2,
+        "depth": 3.4
+      }
+    },
+    {
+      "id": "reservoir",
+      "parent_id": null,
+      "name": "Reservoir Water",
+      "kind": "fluid_volume",
+      "material_id": "m_water",
+      "position": [
+        -3.0,
+        -0.35,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "fill_param": "reservoir_lvl"
+      },
+      "geom": {
+        "width": 3.5,
+        "max_height": 2.9,
+        "depth": 3.2
+      }
+    },
+    {
+      "id": "gate_slide",
+      "parent_id": null,
+      "name": "Sliding Gate",
+      "kind": "box",
+      "material_id": "m_turb",
+      "position": [
+        -0.32,
+        0.45,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "translate_param": "gate_open",
+        "translate_axis": "y",
+        "translate_scale": 0.75
+      },
+      "geom": {
+        "width": 0.14,
+        "height": 0.9,
+        "depth": 0.9
+      }
+    },
+    {
+      "id": "turbine_wheel",
+      "parent_id": null,
+      "name": "Hydro Turbine Wheel",
+      "kind": "group",
+      "position": [
+        0.7,
+        0.45,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "spin_param": "turbine_flow",
+        "spin_axis": "z",
+        "spin_deg_per_s": -65
+      }
+    },
+    {
+      "id": "turb_hub",
+      "parent_id": "turbine_wheel",
+      "name": "Turbine Hub",
+      "kind": "cylinder",
+      "material_id": "m_turb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.25,
+        "height": 0.6
+      }
+    },
+    {
+      "id": "turb_b1",
+      "parent_id": "turbine_wheel",
+      "name": "Blade A",
+      "kind": "box",
+      "material_id": "m_turb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 1.35,
+        "height": 0.14,
+        "depth": 0.5
+      }
+    },
+    {
+      "id": "turb_b2",
+      "parent_id": "turbine_wheel",
+      "name": "Blade B",
+      "kind": "box",
+      "material_id": "m_turb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 1.35,
+        "height": 0.14,
+        "depth": 0.5
+      }
+    },
+    {
+      "id": "power_line",
+      "parent_id": null,
+      "name": "Power Wire",
+      "kind": "tube",
+      "material_id": "m_wire",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "flow_param": "bulb_glow"
+      },
+      "geom": {
+        "radius": 0.08,
+        "corner_mode": "catmull_rom",
+        "bend_radius": 0.3,
+        "tubular_segments": 40,
+        "closed": false,
+        "points": [
+          [
+            0.7,
+            1.1,
+            0
+          ],
+          [
+            1.9,
+            2.2,
+            0
+          ],
+          [
+            3.6,
+            1.6,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "house_walls",
+      "parent_id": null,
+      "name": "Eco-House",
+      "kind": "box",
+      "material_id": "m_house",
+      "position": [
+        4.1,
+        0.7,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "explode_vector": [
+        0,
+        0,
+        -1.2
+      ],
+      "geom": {
+        "width": 2.0,
+        "height": 1.8,
+        "depth": 2.0
+      }
+    },
+    {
+      "id": "house_bulb",
+      "parent_id": null,
+      "name": "Light Bulb",
+      "kind": "cylinder",
+      "material_id": "m_bulb",
+      "position": [
+        4.1,
+        1.9,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "emissive_param": "bulb_glow"
+      },
+      "geom": {
+        "radius": 0.32,
+        "height": 0.5
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "id": "em_rain",
+      "origin": [
+        -3.0,
+        3.8,
+        0
+      ],
+      "jitter": [
+        2.8,
+        0.1,
+        2.2
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "spread_deg": 8,
+      "speed_min": 2.8,
+      "speed_max": 3.8,
+      "rate_per_s": 45,
+      "life_s": 1.1,
+      "size": 0.07,
+      "phase_id": 0,
+      "color": "#7dd3fc",
+      "gravity": [
+        0,
+        -2.5,
+        0
+      ],
+      "drag": 0.05,
+      "rate_param": "rain_in"
+    },
+    {
+      "id": "em_tail",
+      "origin": [
+        0.9,
+        0.3,
+        0
+      ],
+      "direction": [
+        1,
+        -0.25,
+        0
+      ],
+      "spread_deg": 18,
+      "speed_min": 1.2,
+      "speed_max": 2.4,
+      "rate_per_s": 16,
+      "life_s": 1.3,
+      "size": 0.09,
+      "phase_id": 0,
+      "color": "#38bdf8",
+      "gravity": [
+        0,
+        -2.4,
+        0
+      ],
+      "drag": 0.1,
+      "rate_param": "turbine_flow",
+      "speed_param": "turbine_flow"
+    }
+  ],
+  "colliders": [
+    {
+      "id": "c_floor",
+      "kind": "floor_plane",
+      "center": [
+        0,
+        -0.4,
+        0
+      ],
+      "half_extents": [
+        12,
+        0.1,
+        12
+      ],
+      "restitution": 0.2,
+      "y_floor": -0.4
+    }
+  ],
+  "annotations": [
+    {
+      "id": "ann_kw",
+      "kind": "badge",
+      "text": "CLEAN POWER",
+      "anchor": [
+        4.1,
+        2.5,
+        0
+      ],
+      "offset_px": [
+        0,
+        -20
+      ],
+      "param_id": "clean_power",
+      "unit": "kW",
+      "color": "#facc15"
+    }
+  ],
+  "audio_cues": [],
+  "storyboard": [],
+  "timeline": {
+    "tracks": []
+  }
+}

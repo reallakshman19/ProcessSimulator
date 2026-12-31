@@ -1,0 +1,624 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "template_centrifugal_pump",
+  "title": "Template: Centrifugal Pump (Exploded Hierarchy)",
+  "description": "Generic starter template illustrating a centrifugal pump cutaway with parent-child rotating impeller sub-assembly, volute section-cap fill, and exploded-assembly vectors.",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "units": {
+    "length": "m",
+    "time": "s"
+  },
+  "scope_notice": "Illustrative visualization template only \u2014 NOT for API 610 hydraulic sizing, NPSH, or rotordynamics.",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 1200,
+    "rng_seed": 610,
+    "duration_s": 8.0,
+    "loop": true
+  },
+  "params": [
+    {
+      "id": "rpm_cmd",
+      "label": "Speed Factor",
+      "unit": "x",
+      "value": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "discharge_head",
+      "label": "Discharge Head",
+      "unit": "bar(g)",
+      "value": 5.4,
+      "min": 0.0,
+      "max": 12.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    }
+  ],
+  "rules": [
+    {
+      "id": "head_map",
+      "kind": "linear_map",
+      "input_param": "rpm_cmd",
+      "output_param": "discharge_head",
+      "in_min": 0.0,
+      "in_max": 2.0,
+      "out_min": 0.4,
+      "out_max": 10.8
+    }
+  ],
+  "camera": {
+    "position": [
+      0.4,
+      0.5,
+      11.8
+    ],
+    "target": [
+      0.2,
+      0.1,
+      0
+    ],
+    "fov_deg": 38,
+    "projection": "perspective"
+  },
+  "cutaway": {
+    "enabled": true,
+    "axis": "z",
+    "offset": 0.25,
+    "invert": false,
+    "cap_fill": true,
+    "cap_color": "#f97316",
+    "cap_hatch": true
+  },
+  "materials": [
+    {
+      "id": "casing_iron",
+      "preset": "steel",
+      "color": "#64748b",
+      "metalness": 0.65,
+      "roughness": 0.38,
+      "opacity": 0.88
+    },
+    {
+      "id": "impeller_bronze",
+      "preset": "steel",
+      "color": "#d97706",
+      "metalness": 0.78,
+      "roughness": 0.26,
+      "opacity": 1.0
+    },
+    {
+      "id": "shaft_steel",
+      "preset": "steel",
+      "color": "#cbd5e1",
+      "metalness": 0.85,
+      "roughness": 0.2,
+      "opacity": 1.0
+    },
+    {
+      "id": "flange_dark",
+      "preset": "steel",
+      "color": "#334155",
+      "metalness": 0.68,
+      "roughness": 0.35,
+      "opacity": 1.0
+    }
+  ],
+  "imported_assets": [],
+  "nodes": [
+    {
+      "id": "volute_casing",
+      "parent_id": null,
+      "name": "Volute Casing",
+      "kind": "torus",
+      "material_id": "casing_iron",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "explode_vector": [
+        0,
+        0,
+        -1.6
+      ],
+      "geom": {
+        "radius": 1.65,
+        "tube": 0.55
+      }
+    },
+    {
+      "id": "suction_nozzle",
+      "parent_id": null,
+      "name": "Suction Inlet",
+      "kind": "cylinder",
+      "material_id": "flange_dark",
+      "position": [
+        -2.75,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": false,
+      "explode_vector": [
+        -1.8,
+        0,
+        0
+      ],
+      "geom": {
+        "radius": 0.42,
+        "height": 1.6
+      }
+    },
+    {
+      "id": "discharge_nozzle",
+      "parent_id": null,
+      "name": "Discharge Outlet",
+      "kind": "cylinder",
+      "material_id": "flange_dark",
+      "position": [
+        1.35,
+        2.25,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": false,
+      "explode_vector": [
+        0,
+        1.8,
+        0
+      ],
+      "geom": {
+        "radius": 0.34,
+        "height": 1.7
+      }
+    },
+    {
+      "id": "bearing_housing",
+      "parent_id": null,
+      "name": "Bearing Housing",
+      "kind": "cylinder",
+      "material_id": "flange_dark",
+      "position": [
+        0,
+        0,
+        -1.4
+      ],
+      "rotation_deg": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": false,
+      "explode_vector": [
+        0,
+        0,
+        -2.4
+      ],
+      "geom": {
+        "radius": 0.52,
+        "height": 1.4
+      }
+    },
+    {
+      "id": "rotor_assembly",
+      "parent_id": null,
+      "name": "Impeller Assembly (Parent)",
+      "kind": "group",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "explode_vector": [
+        0,
+        0,
+        2.1
+      ]
+    },
+    {
+      "id": "impeller_hub",
+      "parent_id": "rotor_assembly",
+      "name": "Impeller Hub",
+      "kind": "cylinder",
+      "material_id": "shaft_steel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.42,
+        "height": 0.55
+      }
+    },
+    {
+      "id": "vane_1",
+      "parent_id": "rotor_assembly",
+      "name": "Vane 1",
+      "kind": "plate",
+      "material_id": "impeller_bronze",
+      "position": [
+        0.68,
+        0.14,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        18
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "explode_vector": [
+        0.55,
+        0.15,
+        0
+      ],
+      "geom": {
+        "width": 0.85,
+        "height": 0.16,
+        "depth": 0.42
+      }
+    },
+    {
+      "id": "vane_2",
+      "parent_id": "rotor_assembly",
+      "name": "Vane 2",
+      "kind": "plate",
+      "material_id": "impeller_bronze",
+      "position": [
+        -0.14,
+        0.68,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        108
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "explode_vector": [
+        -0.15,
+        0.55,
+        0
+      ],
+      "geom": {
+        "width": 0.85,
+        "height": 0.16,
+        "depth": 0.42
+      }
+    },
+    {
+      "id": "vane_3",
+      "parent_id": "rotor_assembly",
+      "name": "Vane 3",
+      "kind": "plate",
+      "material_id": "impeller_bronze",
+      "position": [
+        -0.68,
+        -0.14,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        198
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "explode_vector": [
+        -0.55,
+        -0.15,
+        0
+      ],
+      "geom": {
+        "width": 0.85,
+        "height": 0.16,
+        "depth": 0.42
+      }
+    },
+    {
+      "id": "vane_4",
+      "parent_id": "rotor_assembly",
+      "name": "Vane 4",
+      "kind": "plate",
+      "material_id": "impeller_bronze",
+      "position": [
+        0.14,
+        -0.68,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        288
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "explode_vector": [
+        0.15,
+        -0.55,
+        0
+      ],
+      "geom": {
+        "width": 0.85,
+        "height": 0.16,
+        "depth": 0.42
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "id": "suction_flow",
+      "origin": [
+        -3.2,
+        0,
+        0
+      ],
+      "jitter": [
+        0.05,
+        0.18,
+        0.12
+      ],
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "spread_deg": 14,
+      "speed_min": 1.8,
+      "speed_max": 2.6,
+      "rate_per_s": 55,
+      "life_s": 1.6,
+      "size": 0.085,
+      "phase_id": 0,
+      "color": "#38bdf8",
+      "gravity": [
+        0,
+        0,
+        0
+      ],
+      "drag": 0.1,
+      "rate_param": "rpm_cmd",
+      "speed_param": "rpm_cmd"
+    },
+    {
+      "id": "discharge_jet",
+      "origin": [
+        1.35,
+        1.35,
+        0
+      ],
+      "jitter": [
+        0.12,
+        0.05,
+        0.12
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread_deg": 10,
+      "speed_min": 2.8,
+      "speed_max": 4.0,
+      "rate_per_s": 65,
+      "life_s": 1.2,
+      "size": 0.085,
+      "phase_id": 1,
+      "color": "#0284c7",
+      "gravity": [
+        0,
+        0,
+        0
+      ],
+      "drag": 0.05,
+      "rate_param": "rpm_cmd",
+      "speed_param": "rpm_cmd"
+    }
+  ],
+  "colliders": [
+    {
+      "id": "pump_bounds",
+      "kind": "kill_outside",
+      "center": [
+        0,
+        0.8,
+        0
+      ],
+      "half_extents": [
+        4.5,
+        4.2,
+        3.0
+      ],
+      "restitution": 0.0
+    }
+  ],
+  "annotations": [
+    {
+      "id": "lbl_suction",
+      "kind": "label",
+      "text": "SUCTION INLET",
+      "anchor": [
+        -2.8,
+        0.45,
+        0
+      ],
+      "offset_px": [
+        -35,
+        -32
+      ]
+    },
+    {
+      "id": "lbl_impeller",
+      "kind": "label",
+      "text": "ROTATING IMPELLER",
+      "subtext": "Parent-child hierarchy",
+      "anchor": [
+        0,
+        -0.8,
+        0
+      ],
+      "offset_px": [
+        -40,
+        42
+      ]
+    },
+    {
+      "id": "lbl_discharge",
+      "kind": "label",
+      "text": "DISCHARGE NOZZLE",
+      "anchor": [
+        1.35,
+        3.0,
+        0
+      ],
+      "offset_px": [
+        72,
+        -16
+      ]
+    },
+    {
+      "id": "gauge_head",
+      "kind": "gauge",
+      "text": "PT-301",
+      "unit": "bar(g)",
+      "anchor": [
+        1.35,
+        2.35,
+        0
+      ],
+      "offset_px": [
+        110,
+        12
+      ],
+      "param_id": "discharge_head",
+      "min": 0.0,
+      "max": 12.0,
+      "warn_at": 9.5
+    }
+  ],
+  "audio_cues": [
+    {
+      "id": "pump_hum",
+      "kind": "noise_rumble",
+      "param_id": "rpm_cmd",
+      "min_val": 0.0,
+      "max_val": 2.0,
+      "gain": 0.14,
+      "freq_hz": 160
+    }
+  ],
+  "timeline": {
+    "tracks": [
+      {
+        "id": "tr_rotor_spin",
+        "target": "node.rotor_assembly.rotation_deg",
+        "value_type": "vec3",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "v": [
+              0,
+              0,
+              0
+            ],
+            "ease": "linear"
+          },
+          {
+            "t": 8.0,
+            "v": [
+              0,
+              0,
+              -1440
+            ],
+            "ease": "linear"
+          }
+        ]
+      }
+    ]
+  }
+}
