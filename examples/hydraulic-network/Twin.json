@@ -1,0 +1,81 @@
+{
+  "mode": "hydraulic-network-v1",
+  "pack": "process-piping",
+  "geometry_sha256": "a572b71e981c1975ccb458a60beb27f2340c8cdbc38cb63f903230cfd8b1fc20",
+  "analysis": "dynamic",
+  "duration_s": 8,
+  "boundaries": [
+    {
+      "id": "Supply",
+      "head_m": 0
+    }
+  ],
+  "tanks": [
+    {
+      "id": "A",
+      "level_part": "[\"A-TK-101-LEVEL\",\"level\"]",
+      "base_m": 0,
+      "area_m2": 1.9507531086906607,
+      "min_m": 0.54,
+      "max_m": 2.0,
+      "initial_m": 1.0,
+      "demand_m3_s": 0.03
+    },
+    {
+      "id": "B",
+      "level_part": "[\"B-TK-101-LEVEL\",\"level\"]",
+      "base_m": 0,
+      "area_m2": 3.066646819245755,
+      "min_m": 0.54,
+      "max_m": 2.5,
+      "initial_m": 0.75,
+      "demand_m3_s": 0.019999999999999997
+    }
+  ],
+  "links": [
+    {
+      "id": "FeedA",
+      "source": "Supply",
+      "target": "A",
+      "pipe_s2_m5": 500,
+      "pump": {
+        "rotor": "[\"A-P-101-ROTOR\",\"rotor\"]",
+        "shutoff_m": 4,
+        "curve_s2_m5": 1000,
+        "trip_s": 4
+      },
+      "valve": {
+        "stem": "[\"A-FV-101-STEM\",\"stem\"]",
+        "loss_s2_m5": 1500,
+        "opening": 1,
+        "close_start_s": null
+      }
+    },
+    {
+      "id": "FeedB",
+      "source": "Supply",
+      "target": "B",
+      "pipe_s2_m5": 500,
+      "pump": {
+        "rotor": "[\"B-P-101-ROTOR\",\"rotor\"]",
+        "shutoff_m": 5,
+        "curve_s2_m5": 1500,
+        "trip_s": null
+      },
+      "valve": {
+        "stem": "[\"B-FV-101-STEM\",\"stem\"]",
+        "loss_s2_m5": 2000,
+        "opening": 1,
+        "close_start_s": 5
+      }
+    },
+    {
+      "id": "ExternalTransfer",
+      "source": "A",
+      "target": "B",
+      "pipe_s2_m5": 2500,
+      "pump": null,
+      "valve": null
+    }
+  ]
+}

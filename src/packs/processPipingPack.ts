@@ -1,3 +1,4 @@
+import {hydraulicProfile} from "./hydraulicProfile";
 import { CLIP_MASK_MEP } from "../contracts/ir";
 import { BUILTIN_GEOM_MACROS } from "../macros/geom/builtinGeomMacros";
 import { BUILTIN_SIM_MACROS } from "../macros/sim/builtinSimMacros";
@@ -70,6 +71,7 @@ const PUMP_DRUM_SKID_MACRO: Record<string, unknown> = {
 
 export const PROCESS_PIPING_PACK: DomainPackV2 = {
   id: "process-piping",
+  hydraulics: hydraulicProfile,
   version: "1.9.0",
   label: "Process Piping & Vessels",
   icon: "🏭",

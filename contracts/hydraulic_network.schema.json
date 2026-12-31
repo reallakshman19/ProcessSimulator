@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Process Piping hydraulic network v1 (SI)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mode",
+    "pack",
+    "geometry_sha256",
+    "analysis",
+    "duration_s",
+    "boundaries",
+    "tanks",
+    "links"
+  ],
+  "properties": {
+    "mode": {
+      "const": "hydraulic-network-v1"
+    },
+    "pack": {
+      "const": "process-piping"
+    },
+    "geometry_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 64
+    },
+    "analysis": {
+      "enum": [
+        "steady",
+        "dynamic"
+      ]
+    },
+    "duration_s": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+    },
+    "boundaries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "head_m"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$",
+            "maxLength": 32
+          },
+          "head_m": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "tanks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "level_part",
+          "base_m",
+          "area_m2",
+          "min_m",
+          "max_m",
+          "initial_m",
+          "demand_m3_s"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$",
+            "maxLength": 32
+          },
+          "level_part": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "base_m": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "area_m2": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 10000
+          },
+          "min_m": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "max_m": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 100
+          },
+          "initial_m": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            ]
+          },
+          "demand_m3_s": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "source",
+          "target",
+          "pipe_s2_m5",
+          "pump",
+          "valve"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$",
+            "maxLength": 32
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$",
+            "maxLength": 32
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$",
+            "maxLength": 32
+          },
+          "pipe_s2_m5": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000000.0
+          },
+          "pump": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rotor",
+                  "shutoff_m",
+                  "curve_s2_m5",
+                  "trip_s"
+                ],
+                "properties": {
+                  "rotor": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "shutoff_m": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 200
+                  },
+                  "curve_s2_m5": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 100000000.0
+                  },
+                  "trip_s": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 59
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "valve": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "stem",
+                  "loss_s2_m5",
+                  "opening",
+                  "close_start_s"
+                ],
+                "properties": {
+                  "stem": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "loss_s2_m5": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 100000000.0
+                  },
+                  "opening": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "close_start_s": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 59
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 16
+    }
+  }
+}
