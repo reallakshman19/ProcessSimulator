@@ -9,16 +9,23 @@ const r3v = (v: Vec3): Vec3 => [r3(v[0]), r3(v[1]), r3(v[2])];
 const routeProfileMetaMap = new Map<string, DeclarativeRouteProfileSpec>();
 const compatRulesByPack = new Map<string, SocketCompatRuleSpec[]>();
 
+const activeProfiles = new Map<string, DeclarativeRouteProfileSpec>();
+export function syncPackProfiles(packs:Iterable<{routeProfiles?:DeclarativeRouteProfileSpec[]}>) {
+  activeProfiles.clear();
+  for (const pack of packs) for (const profile of pack.routeProfiles ?? [])
+    activeProfiles.set(profile.kind,profile);
+}
+
 export function registerDeclarativeRouteMeta(profile: DeclarativeRouteProfileSpec): void {
   routeProfileMetaMap.set(profile.kind, profile);
 }
 
 export function getDeclarativeRouteMeta(kind: string): DeclarativeRouteProfileSpec | undefined {
-  return routeProfileMetaMap.get(kind);
+  return activeProfiles.get(kind) ?? routeProfileMetaMap.get(kind);
 }
 
 export function getDefaultLinkForRouteKind(kind: string): DeclarativeDefaultLinkSpec | undefined {
-  return routeProfileMetaMap.get(kind)?.default_link;
+  return getDeclarativeRouteMeta(kind)?.default_link;
 }
 
 export function registerPackSocketCompatRules(packId: string, rules: SocketCompatRuleSpec[]): void {
@@ -72,8 +79,8 @@ export function resolveSmartRouteKind(fromRole: string, toRole: string, fallback
 /**
  * Compiles a 100% declarative `DeclarativeRouteProfileSpec` into a live `RouteStrategyFn`.
  */
-export function compileDeclarativeRouteStrategy(profile: DeclarativeRouteProfileSpec): RouteStrategyFn {
-  registerDeclarativeRouteMeta(profile);
+export function compileDeclarativeRouteStrategy(profile: DeclarativeRouteProfileSpec, register = true): RouteStrategyFn {
+  if (register) registerDeclarativeRouteMeta(profile);
   return (ctx) => {
     const { route: rt, fromSock, toSock, scale, materials, nodes, bump, diagnostics } = ctx;
     const distMm = distV(fromSock.posMm, toSock.posMm);

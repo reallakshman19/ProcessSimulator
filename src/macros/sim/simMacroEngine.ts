@@ -69,7 +69,9 @@ export function expandSimMacroInstances(simInstances: MacroSimInstance[], custom
 
     const instRules: RuleSpec[] = [];
     for (const r of macro.rules) {
-      const cloned: RuleSpec = { ...r, id: `${prefix}${r.id}`, input_param: nsId(r.input_param), inlet_param: nsId(r.inlet_param), outlet_param: nsId(r.outlet_param), relief_param: nsId(r.relief_param), output_param: `${prefix}${r.output_param}`, state_param: nsId(r.state_param), setpoint_param: nsId(r.setpoint_param) };
+      // The numeric fields below are resolved from template expressions before use.
+      const {amplitude, frequency_hz, ...literal} = r;
+      const cloned: RuleSpec = { ...literal, id: `${prefix}${r.id}`, input_param: nsId(r.input_param), inlet_param: nsId(r.inlet_param), outlet_param: nsId(r.outlet_param), relief_param: nsId(r.relief_param), output_param: `${prefix}${r.output_param}`, state_param: nsId(r.state_param), setpoint_param: nsId(r.setpoint_param) };
       for (const fld of ["set_high", "reset_low", "open_time_s", "close_time_s", "in_min", "in_max", "out_min", "out_max", "gain", "amplitude", "frequency_hz", "bias", "setpoint", "kp", "ki", "kd"] as const) {
         const rawVal = (r as unknown as Record<string, unknown>)[fld];
         if (rawVal !== undefined) {

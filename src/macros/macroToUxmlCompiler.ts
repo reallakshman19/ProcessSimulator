@@ -102,6 +102,10 @@ const DEFAULT_SIM_TEMPLATES: Record<string, MacroSimTemplateSpec> = {
 
 const safeKey = (s: string) => s.replace(/[^a-zA-Z0-9_]/g, "_");
 
+export function simulationTemplate(def: MacroGeomDef) {
+  return def.sim_template ?? DEFAULT_SIM_TEMPLATES[def.macro_id];
+}
+
 function resolveRelationalPlacements(
   instances: MacroGeomInstance[],
   allGeomDefs: MacroGeomDef[],
@@ -218,7 +222,7 @@ export function compileMacroAssemblyV2ToUxml(
 
   for (const inst of resolvedInstances) {
     const def = defMap.get(inst.macro_id);
-    const tpl = def?.sim_template ?? DEFAULT_SIM_TEMPLATES[inst.macro_id];
+    const tpl = def && simulationTemplate(def);
     const isValve = inst.macro_id.includes("valve");
     const isPump = inst.macro_id.includes("pump");
 

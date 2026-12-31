@@ -1,12 +1,12 @@
 import type { AudienceShellId, DomainPackId } from "../contracts/ir";
 import type { MacroGeomDef } from "../macros/geom/types";
 import type { MacroSimDef } from "../macros/sim/types";
-import { registerRouteStrategy, listRouteStrategies } from "../macros/socketRouter";
+import { syncPackRoutes, listRouteStrategies } from "../macros/socketRouter";
 import { ARCHITECTURE_PACK } from "./architecturePack";
 import {
   compileDeclarativeRouteStrategy, getDeclarativeRouteMeta, getDefaultLinkForRouteKind,
   listSocketCompatRules, matchSocketCompatRule, registerPackSocketCompatRules,
-  resolveSmartRouteKind, unregisterPackSocketCompatRules,
+  resolveSmartRouteKind, unregisterPackSocketCompatRules, syncPackProfiles,
 } from "./declarativeRoutes";
 import { KIDS_STEM_PACK } from "./kidsStemPack";
 import { MECHANICAL_PACK } from "./mechanicalPack";
@@ -33,14 +33,19 @@ export function subscribePackRegistry(fn: () => void): () => void { listeners.ad
 export function getPackRegistryVersion(): number { return registryVersion; }
 
 export function registerDomainPack(pack: DomainPackV2): void {
-  if (pack.routeStrategies) for (const [kind, fn] of Object.entries(pack.routeStrategies)) registerRouteStrategy(kind, fn);
+  registerPackSocketCompatRules(pack.id,pack.socketRules ?? []);
   packRegistry.set(pack.id, pack);
+  syncPackRoutes(packRegistry.values());
+  syncPackProfiles(packRegistry.values());
   lazyRegistry.delete(pack.id);
   notifyPackChange();
 }
 export function unregisterDomainPack(packId: DomainPackId): void {
   unregisterPackSocketCompatRules(packId);
-  if (packRegistry.delete(packId)) notifyPackChange();
+  packRegistry.delete(packId);
+  syncPackRoutes(packRegistry.values());
+  syncPackProfiles(packRegistry.values());
+  notifyPackChange();
 }
 export function registerLazyDomainPack(meta: LazyDomainPackMeta, loader: () => Promise<DomainPackV2>): void { if (!packRegistry.has(meta.id)) { lazyRegistry.set(meta.id, { meta, loader }); notifyPackChange(); } }
 export function listLazyDomainPacks(audience?: AudienceShellId): LazyDomainPackMeta[] { const all = Array.from(lazyRegistry.values()).map((x) => x.meta); return audience ? all.filter((m) => m.audiences.includes(audience)) : all; }
@@ -71,7 +76,7 @@ export async function installUniversalPack(
   const domainPack = compileUniversalPackToDomainPack(chk.pack);
   installedUniversalMap.set(record.id, record);
   if (record.enabled) registerDomainPack(domainPack);
-  else notifyPackChange();
+  else unregisterDomainPack(record.id);
   if (opts.persist !== false) await upsertInstalledUniversalPack(record);
   return { ok: true, record, domainPack };
 }
@@ -100,8 +105,10 @@ export function listInstalledUniversalPacks(): StoredUniversalPackRecord[] {
 export async function hydrateInstalledUniversalPacks(): Promise<StoredUniversalPackRecord[]> {
   const { records } = await loadInstalledUniversalPacks();
   for (const rec of records) {
+    rec.fingerprint = await computePackFingerprint(rec.pack);
     installedUniversalMap.set(rec.id, rec);
     if (rec.enabled) registerDomainPack(compileUniversalPackToDomainPack(rec.pack));
+    else unregisterDomainPack(rec.id);
   }
   if (records.length) notifyPackChange();
   return records;

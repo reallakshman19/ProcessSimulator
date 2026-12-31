@@ -54,8 +54,37 @@ validated scene, then uses `compileOrApplyMacroJson` to replay them on a motionl
 | `upsert_track` | Timed fractions from the proposal | A linear timeline for the parameter |
 
 The CLI writes the companion only if the macro result preserves the nodes and agrees with
-the paired scene. This is a development reference. The existing AI chat does not consume these
-intent schemas. Browser playback uses the saved pair without an AI connection.
+the paired scene. Browser playback uses the saved pair without an AI connection.
+
+To review the same proposal in the browser, select **Import → Paired UXML**, choose
+Geometry.uxml by itself and open **AI motion proposal**. Copy the prompt, add your timing
+goal and paste the JSON reply, or paste the recorded simulation.intent.json. Choose
+**Verify motion**, inspect the part names and fractions, then save the companion or preview it.
+Editing the proposal invalidates the previous preview. The geometry remains read-only.
+
+## Author a new assembly from one loaded pack
+
+Open **AI → Chat to UXML → Pack assembly**. Choose a loaded pack. Review the prompt to see
+the [schema](../../contracts/pack_assembly_intent.schema.json), pack identity, available
+modelling and simulation macros, typed inputs, units, defaults, ports, parts and route kinds.
+Definitions with ambiguous IDs are omitted. No meshes or provider credentials are required.
+Selecting the endpoint action sends the displayed prompt to the configured service.
+
+Choose **Use verified example** to try a validated template offline. The process pack
+[example](pump.pack-intent.json) connects a pump to a receiving drum and drives its rotor.
+For a custom request, paste the JSON reply and choose **Dry-Run** before **Load & Sim**.
+This path exports a single illustrative Studio UXML file. It does not create editor mesh
+geometry or replace the paired-file authoring workflow.
+
+The app checks the selected pack's identity against the live registry. Bundled fingerprints
+detect changes to declarative definitions. They are not signatures. The app rejects stale
+proposals, nested command payloads, undeclared overrides, unit mismatches, invalid bounds and
+unresolved targets. Omitted fields use the pack defaults. Increments guide editing.
+The dry run exercises eight fixed steps and does not establish engineering accuracy.
+
+When a schema changes, regenerate the standalone browser validators with
+`node scripts/generate-intent-validators.mjs` and run `npm test`. The unit suite checks
+generated code against the source schemas and exercises both rejection and replay.
 
 ## Keep v1 stable
 

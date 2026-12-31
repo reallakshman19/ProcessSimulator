@@ -4,6 +4,7 @@ import type {
 } from "../contracts/ir";
 import type { MacroGeomDef } from "../macros/geom/types";
 import type { MacroSimDef } from "../macros/sim/types";
+import type { DeclarativeRouteProfileSpec, SocketCompatRuleSpec } from "./universalPackTypes";
 import type { RouteStrategyFn } from "../macros/socketRouter";
 
 export interface ScalarColormapStop {
@@ -71,6 +72,8 @@ export interface DomainPackV2 {
   simMacros: MacroSimDef[];
   materialPresets?: Partial<MaterialSpec>[];
   routeKinds?: string[];
+  routeProfiles?: DeclarativeRouteProfileSpec[];
+  socketRules?: SocketCompatRuleSpec[];
   routeStrategies?: Record<string, RouteStrategyFn>;
   colormaps?: Record<string, ScalarColormapDef>;
   exporters?: PackExporterDef[];
