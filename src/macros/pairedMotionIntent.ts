@@ -1,3 +1,4 @@
+import {isNetwork} from "../sim/hydraulicNetwork";
 import {isWaterInput} from "../sim/waterHydraulics";
 import {validateMotionIntent} from "../contracts/intentValidators.mjs";
 import { loadPair, writeSimulation, type Simulation } from "../import/uxml/paired";
@@ -32,6 +33,12 @@ export function motionSummary(companion:string,assembly:Awaited<ReturnType<typeo
 }
 
 export async function compileMotionIntent(geometry: string, proposal: unknown) {
+  if (isNetwork(proposal)) {
+    const empty=await writeSimulation(geometry,{mode:"illustrative",duration:proposal.duration_s,bindings:[]});
+    return replayPair(geometry,empty,await writeSimulation(geometry,proposal));
+  }
+  if ((proposal as {mode?:unknown}|null)?.mode==="hydraulic-network-v1")
+    throw Error("Invalid hydraulic network. Check the Process Piping schema and SI fields.");
   if (isWaterInput(proposal)) {
     const empty=await writeSimulation(geometry,{mode:"illustrative",duration:8,bindings:[]});
     return replayPair(geometry,empty,await writeSimulation(geometry,proposal));
@@ -52,7 +59,8 @@ async function replayPair(geometry:string,empty:string,xml:string) {
   const pair = await loadPair(geometry, xml);
   const {scene} = pair;
   const {scene:rest} = await loadPair(geometry, empty);
-  if(pair.water) rest.scope_notice=scene.scope_notice;
+  if(pair.water || pair.network) rest.scope_notice=scene.scope_notice;
+  if(pair.network) rest.domain_packs=scene.domain_packs;
   const operations: MacroPatchOperation[] = [
     ...scene.params.map(param => ({op:"upsert_param" as const, param})),
     ...(scene.joints ?? []).map(joint => ({op:"upsert_joint" as const, joint})),

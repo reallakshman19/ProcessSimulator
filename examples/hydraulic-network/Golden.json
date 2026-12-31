@@ -1,0 +1,45 @@
+{
+  "mode": "hydraulic-network-v1",
+  "pack": "process-piping",
+  "geometry_sha256": "ec3bc9a894578345abd714c858f0b06abad91ce0502e184f604d7186bd5ea7e2",
+  "analysis": "dynamic",
+  "duration_s": 8,
+  "boundaries": [
+    {
+      "id": "Supply",
+      "head_m": 0
+    }
+  ],
+  "tanks": [
+    {
+      "id": "A",
+      "level_part": "[\"TK-101-LEVEL\",\"level\"]",
+      "base_m": 0,
+      "area_m2": 1.9507531086906607,
+      "min_m": 0.54,
+      "max_m": 2.0,
+      "initial_m": 1.0,
+      "demand_m3_s": 0.03
+    }
+  ],
+  "links": [
+    {
+      "id": "FeedA",
+      "source": "Supply",
+      "target": "A",
+      "pipe_s2_m5": 500,
+      "pump": {
+        "rotor": "[\"P-101-ROTOR\",\"rotor\"]",
+        "shutoff_m": 4,
+        "curve_s2_m5": 1000,
+        "trip_s": null
+      },
+      "valve": {
+        "stem": "[\"FV-101-STEM\",\"stem\"]",
+        "loss_s2_m5": 1500,
+        "opening": 1,
+        "close_start_s": null
+      }
+    }
+  ]
+}

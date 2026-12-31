@@ -1,0 +1,30 @@
+import {test,expect} from "@playwright/test";
+import {readFileSync} from "node:fs";
+
+test("review and apply a two-train network, then undo",async({page})=>{
+  test.setTimeout(120000);
+  const errors:string[]=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  const dir="examples/hydraulic-network/";
+  await page.goto("./");
+  await page.getByTestId("tab-import").click();
+  await page.getByLabel("Choose paired UXML").setInputFiles(dir+"Twin.uxml");
+  await page.getByText("AI motion proposal").click();
+  await page.getByText("Process Piping · hydraulic network").click();
+  await expect(page.getByLabel("Hydraulic network prompt")).toHaveValue(/B-TK-101-LEVEL/);
+  const proposal=page.getByLabel("Motion proposal",{exact:true});
+  await proposal.fill(readFileSync(dir+"Twin.json","utf8"));
+  await page.getByText("Verify motion").click();
+  const review=page.getByTestId("network-review");
+  await expect(review).toContainText("ExternalTransfer");
+  await expect(review).toContainText("0.9060 m");
+  await expect(review).toContainText("0.7799 m");
+  await expect(page.getByTestId("hud-scene-title")).toContainText("Pump-to-Drum");
+  await page.getByText("Replace scene and preview").click();
+  await expect(page.getByTestId("hud-scene-title")).toContainText("Water system");
+  await page.getByTestId("tab-author").click();
+  await expect(page.getByTestId("hierarchy-tree")).toContainText("B-TK-101-LEVEL");
+  await page.getByTestId("undo-btn").click();
+  await expect(page.getByTestId("hud-scene-title")).toContainText("Pump-to-Drum");
+  expect(errors).toEqual([]);
+});

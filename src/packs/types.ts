@@ -78,6 +78,7 @@ export interface DomainPackV2 {
   colormaps?: Record<string, ScalarColormapDef>;
   exporters?: PackExporterDef[];
   presets?: PackPresetDef[];
+  hydraulics?: typeof import("./hydraulicProfile").hydraulicProfile;
   networkTemplates?: PackNetworkTemplate[];
 }
 
