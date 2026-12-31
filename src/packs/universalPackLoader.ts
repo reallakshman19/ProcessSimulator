@@ -4,7 +4,7 @@ import { validateMathExpr } from "../macros/exprEval";
 import type { MacroGeomDef } from "../macros/geom/types";
 import type { MacroSimDef } from "../macros/sim/types";
 import { compileDeclarativeExporter } from "./declarativeExporters";
-import { compileDeclarativeRouteStrategy, registerPackSocketCompatRules } from "./declarativeRoutes";
+import { compileDeclarativeRouteStrategy } from "./declarativeRoutes";
 import type { DomainPackV2, PackExporterDef, PackPresetDef, ScalarColormapDef } from "./types";
 import type {
   DeclarativeExportTemplateSpec,
@@ -33,7 +33,12 @@ export async function computePackFingerprint(pack: UniversalPackV1): Promise<str
       return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
     }
   } catch { /* fallback below */ }
-  // Deterministic 256-bit FNV-style fallback for restricted test runtimes
+  return packChangeKey(canonical);
+}
+
+// Synchronous change detection for bundled definitions and restricted runtimes.
+// This key is never used to authenticate a pack.
+export function packChangeKey(canonical:string):string {
   const seeds = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35, 0x27d4eb2f, 0x165667b1, 0xd3a2646c, 0xfd7046c5];
   const hashes = seeds.map((s) => s >>> 0);
   for (let i = 0; i < canonical.length; i++) {
@@ -115,6 +120,14 @@ export function validateUniversalPackV1(raw: unknown): UniversalPackValidationRe
       const sm = m as Record<string, unknown>;
       if (sm?.schema_version !== "macro-sim-v1") push(`sim_macros[${i}].schema_version`, "Expected 'macro-sim-v1'.");
       if (typeof sm?.macro_id !== "string" || !sm.macro_id.trim()) push(`sim_macros[${i}].macro_id`, "Missing macro_id.");
+      if (!Array.isArray(sm?.required_sockets) || !sm.required_sockets.every(k=>typeof k==="string"))
+        push(`sim_macros[${i}].required_sockets`, "Expected socket names.");
+      for (const key of ["controls","states","rules","socket_bindings"]) {
+        const entries=sm?.[key];
+        if (key==="socket_bindings" && entries===undefined) continue;
+        if (!Array.isArray(entries) || !entries.every(entry=>entry && typeof entry==="object" && !Array.isArray(entry)))
+          push(`sim_macros[${i}].${key}`, "Expected an array of records.");
+      }
       if (Array.isArray(sm?.rules)) {
         (sm.rules as Record<string, unknown>[]).forEach((r, ri) => {
           if (r?.kind === "expr" && typeof r.expression === "string") {
@@ -195,10 +208,7 @@ export function compileUniversalPackToDomainPack(pack: UniversalPackV1): DomainP
   const routeKinds: string[] = [];
   for (const rp of pack.route_profiles ?? []) {
     routeKinds.push(rp.kind);
-    routeStrategies[rp.kind] = compileDeclarativeRouteStrategy(rp);
-  }
-  if (pack.socket_compat_rules?.length) {
-    registerPackSocketCompatRules(pack.id, pack.socket_compat_rules);
+    routeStrategies[rp.kind] = compileDeclarativeRouteStrategy(rp, false);
   }
 
   const colormaps: Record<string, ScalarColormapDef> = {};
@@ -223,10 +233,12 @@ export function compileUniversalPackToDomainPack(pack: UniversalPackV1): DomainP
     icon: pack.icon ?? "📦",
     description: pack.description,
     audiences: pack.audiences,
-    geomMacros: pack.geom_macros ?? [],
+    geomMacros: (pack.geom_macros ?? []).map(m=>({...m,inputs_schema:m.inputs_schema ?? {},sockets:m.sockets ?? {}})),
     simMacros: pack.sim_macros ?? [],
     materialPresets: pack.material_swatches,
     routeKinds,
+    routeProfiles: pack.route_profiles,
+    socketRules: pack.socket_compat_rules,
     routeStrategies,
     colormaps: Object.keys(colormaps).length ? colormaps : undefined,
     exporters: exporters.length ? exporters : undefined,

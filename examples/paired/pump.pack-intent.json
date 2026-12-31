@@ -1,0 +1,22 @@
+{
+  "schema_version": "pack-assembly-intent-v1",
+  "pack": { "id": "process-piping", "version": "1.9.0", "fingerprint": "e4d857d1ba4fde75a3b0456b232b73f5e4ae0c9bccd73f05bb128f6ce6dbdc65" },
+  "title": "Illustrative pump and receiving drum",
+  "units": "mm",
+  "instances": [
+    { "id": "P-301", "macro_id": "pump.centrifugal@1", "pos_mm": [-4600, -900, 0],
+      "inputs": { "vane_count": { "value": 6, "unit": "vanes" }, "nozzle_od_mm": { "value": 273.1, "unit": "mm" } } },
+    { "id": "V-101", "macro_id": "vessel.horizontal@1", "pos_mm": [2400, 100, 0],
+      "inputs": { "nozzle_od_mm": { "value": 273.1, "unit": "mm" } } }
+  ],
+  "sim_instances": [
+    { "id": "drive", "macro_id": "sim.rotary_pump_curve@1",
+      "inputs": { "shutoff_head_bar": { "value": 9, "unit": "bar" } },
+      "socket_map": { "suction": "P-301.suction", "discharge": "P-301.discharge" },
+      "part_map": { "rotor_group": "P-301.rotor_group" } }
+  ],
+  "socket_routes": [
+    { "line_no": "Feed", "route_kind": "pipe", "from_socket": "P-301.discharge",
+      "to_socket": "V-101.inlet", "od_mm": 273.1 }
+  ]
+}

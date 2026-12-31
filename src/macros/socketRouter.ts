@@ -19,7 +19,14 @@ export type RouteStrategyFn = (ctx: RouteStrategyContext) => boolean;
 const DEF_LEN: Record<string, number> = { VALVE: 420, FLANGE: 90, REDUCER_CONCENTRIC: 260, REDUCER_ECCENTRIC: 260, TEE: 320 };
 const routeStrategies = new Map<string, RouteStrategyFn>();
 export function registerRouteStrategy(kind: RouteKind, fn: RouteStrategyFn): void { routeStrategies.set(kind, fn); }
-export function listRouteStrategies(): string[] { return Array.from(routeStrategies.keys()); }
+// Pack routes overlay the permanent strategies and disappear on disable or replacement.
+const packRoutes = new Map<string, RouteStrategyFn>();
+export function syncPackRoutes(packs:Iterable<{routeStrategies?:Record<string,RouteStrategyFn>}>) {
+  packRoutes.clear();
+  for (const pack of packs) for (const [kind, strategy] of Object.entries(pack.routeStrategies ?? {}))
+    packRoutes.set(kind,strategy);
+}
+export function listRouteStrategies(): string[] { return [...new Set([...routeStrategies.keys(),...packRoutes.keys()])]; }
 
 export function buildOrthogonalSocketWaypointsMm(start: Vec3, startDir: Vec3, end: Vec3, endDir: Vec3, stubMm: number): Vec3[] {
   const sDir = normV(startDir), eDir = normV(endDir);
@@ -187,7 +194,7 @@ export function compileSocketRoutes(routes: SocketRouteSpec[], sockets: Record<s
     const rt = routes[ri], fromSock = sockets[rt.from_socket], toSock = sockets[rt.to_socket];
     if (!fromSock) return { ok: false, diagnostics: [{ severity: "error", code: "UNKNOWN_ROUTE_SOCKET", message: `Route '${rt.line_no}' from_socket '${rt.from_socket}' not found.` }] };
     if (!toSock) return { ok: false, diagnostics: [{ severity: "error", code: "UNKNOWN_ROUTE_SOCKET", message: `Route '${rt.line_no}' to_socket '${rt.to_socket}' not found.` }] };
-    const kind = rt.route_kind ?? "pipe", strategy = routeStrategies.get(kind);
+    const kind = rt.route_kind ?? "pipe", strategy = packRoutes.get(kind) ?? routeStrategies.get(kind);
     if (!strategy) return { ok: false, diagnostics: [{ severity: "error", code: "UNKNOWN_ROUTE_KIND", message: `No route strategy registered for '${kind}'.` }] };
     if (!strategy({ route: rt, routeIndex: ri, fromSock, toSock, sourceUnit, scale, materials, nodes, annotations, uxmlPipelines, uxmlComponents, uxmlAnchors, uxmlPorts, uxmlSegments, uxmlSupports, bump, diagnostics: diags })) return { ok: false, diagnostics: diags };
   }

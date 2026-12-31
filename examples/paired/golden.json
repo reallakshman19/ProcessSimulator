@@ -1,0 +1,21 @@
+{
+  "fixture": "paired-valve-v1",
+  "scope": "Synthetic illustrative motion only",
+  "editor_commit": "211fcacca649527cea34aa407c308fa078d37348",
+  "model_input": "tests/fixtures/paired-valve-v1/model.intent.json",
+  "simulation_input": "simulation.intent.json",
+  "sha256": {
+    "Geometry.uxml": "07119792dd5c4c01861a8d18712511918bd7e1002fdc63ff52f1f57c8f533364",
+    "Simulation.uxml": "6ba72c4dc0764a53e5298c1593b7e2ff686413c8d1c9df7fa63c8e73b2a16cfb"
+  },
+  "motion_axis": [0, 1, 0],
+  "stroke_m": 0.08,
+  "outlet_and_inlet_m": [1.2, 0.2, -0.8],
+  "stem_positions_m": [
+    { "time_s": 0, "position": [1.22, 0.25, -0.65] },
+    { "time_s": 1, "position": [1.22, 0.29, -0.65] },
+    { "time_s": 2, "position": [1.22, 0.33, -0.65] },
+    { "time_s": 3, "position": [1.22, 0.29, -0.65] },
+    { "time_s": 4, "position": [1.22, 0.25, -0.65] }
+  ]
+}

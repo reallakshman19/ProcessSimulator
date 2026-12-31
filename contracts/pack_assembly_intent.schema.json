@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Loaded pack assembly intent v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "pack",
+    "title",
+    "units",
+    "instances",
+    "sim_instances",
+    "socket_routes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pack-assembly-intent-v1"
+    },
+    "pack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "fingerprint"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 150
+    },
+    "units": {
+      "const": "mm"
+    },
+    "instances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "macro_id",
+          "inputs",
+          "pos_mm"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "macro_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "inputs": {
+            "$ref": "#/$defs/inputs"
+          },
+          "pos_mm": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "maxItems": 3,
+            "minItems": 3
+          }
+        }
+      },
+      "maxItems": 64,
+      "minItems": 1
+    },
+    "sim_instances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "macro_id",
+          "inputs",
+          "socket_map",
+          "part_map"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "macro_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "inputs": {
+            "$ref": "#/$defs/inputs"
+          },
+          "socket_map": {
+            "$ref": "#/$defs/map"
+          },
+          "part_map": {
+            "$ref": "#/$defs/map"
+          }
+        }
+      },
+      "maxItems": 64
+    },
+    "socket_routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "line_no",
+          "route_kind",
+          "from_socket",
+          "to_socket",
+          "od_mm"
+        ],
+        "properties": {
+          "line_no": {
+            "$ref": "#/$defs/id"
+          },
+          "route_kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "from_socket": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "to_socket": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "od_mm": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100000
+          }
+        }
+      },
+      "maxItems": 64
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+    },
+    "map": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+      },
+      "maxProperties": 128,
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+      },
+      "maxProperties": 128,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "unit"
+        ],
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      }
+    }
+  }
+}

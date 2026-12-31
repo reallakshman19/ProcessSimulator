@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { triggerDownload } from "../export/canvasRecorder";
 import { importUxml, type ImportDiagnostic } from "../import";
 import { extractUxmlTopologyDigest, mergeUxmlSimOverlay, type UxmlTopologyDigest } from "../import/uxml/uxmlDigest";
@@ -7,7 +7,10 @@ import { extractJsonPayload, preflightAndDryRunMacroJson, type MacroDryRunResult
 import { buildImageToMacroPrompt, buildUxmlOverlayPrompt } from "../macros/visionPromptBuilder";
 import { useStudioStore } from "../state/store";
 
-type InputMode = "text" | "image" | "uxml";
+import { getDomainPack, getPackRegistryVersion, listDomainPacks, subscribePackRegistry } from "../packs";
+import { packCapabilities, packExample, packPrompt, verifyPackIntent } from "../macros/packIntent";
+
+type InputMode = "text" | "image" | "uxml" | "pack";
 
 const STARTER_CHAT_V2 = {
   schema_version: "macro-assembly-v2",
@@ -59,7 +62,22 @@ export function AiChatUxmlPanel() {
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const registry = useSyncExternalStore(subscribePackRegistry, getPackRegistryVersion);
+  const [packId,setPackId] = useState("process-piping");
+  const [proposal,setProposal] = useState("");
+  const selected = inputMode === "pack" ? getDomainPack(packId) : undefined;
+  const packInfo = useMemo(() => {
+    if (!selected) return null;
+    const capabilities = packCapabilities(selected);
+    const example = packExample(selected);
+    return {capabilities, example};
+  },[selected,registry]);
+  const selectedPrompt = useMemo(()=>selected && packInfo ? packPrompt(selected,userBrief,packInfo.example) : "",
+    [selected,packInfo,userBrief]);
   const groundedPrompt =
+    inputMode === "pack"
+      ? selectedPrompt
+      :
     inputMode === "image"
       ? buildImageToMacroPrompt({ userNotes: userBrief, imageName, customGeomMacros: userMacroLibrary.geom_macros, customSimMacros: userMacroLibrary.sim_macros })
       : inputMode === "uxml" && uxmlDigest
@@ -79,6 +97,10 @@ export function AiChatUxmlPanel() {
     setBusy(false);
     return ++revision.current;
   };
+
+  useEffect(() => {
+    if (inputMode === "pack") invalidate();
+  },[registry, inputMode]);
 
   const handleImageFile = (file: File) => {
     const request = invalidate();
@@ -115,6 +137,17 @@ export function AiChatUxmlPanel() {
 
   const runVerify = (): Extract<MacroDryRunResult, { ok: true }> | { overlayXml: string } | null => {
     invalidate();
+    if (inputMode === "pack") {
+      try {
+        const verified = verifyPackIntent(proposal,packId);
+        setResult(verified);
+        setStatusMsg("Verified illustrative assembly with " + packId + ".");
+        return verified;
+      } catch (error) {
+        setStatusMsg("Pack proposal blocked. " + (error instanceof Error ? error.message : String(error)));
+        return null;
+      }
+    }
     const clean = extractJsonPayload(jsonText);
     try {
       const parsed = JSON.parse(clean) as { schema_version?: string };
@@ -180,7 +213,7 @@ export function AiChatUxmlPanel() {
       setStatusMsg(`Downloaded ${name} (UXML-STUDIO-FULL)!`);
       return;
     }
-    const ok = (result && result.ok ? result : runVerify());
+    const ok = inputMode !== "pack" && result && result.ok ? result : runVerify();
     if (!ok) return;
     if ("overlayXml" in ok) {
       const name = sourceUxmlName ? sourceUxmlName.replace(/\.uxml$/i, "_studio_live.uxml") : "enriched_studio.uxml";
@@ -214,7 +247,7 @@ export function AiChatUxmlPanel() {
       const content = data.choices?.[0]?.message?.content;
       if (!content) throw new Error("Empty model response.");
       if (request !== revision.current) return;
-      setJsonText(content);
+      if (inputMode === "pack") setProposal(content); else setJsonText(content);
       setStatusMsg("Received AI response — click Dry-Run or ▶ Load & Sim.");
     } catch (e) {
       if (request !== revision.current) return;
@@ -228,11 +261,12 @@ export function AiChatUxmlPanel() {
 
   return (
     <div data-testid="ai-chat-uxml-panel" className="space-y-2.5 text-[11px]">
-      <div className="grid grid-cols-3 gap-1 text-[10px] font-semibold">
+      <div className="grid grid-cols-2 gap-1 text-[10px] font-semibold">
         {([
           ["text", "💬 Text Chat"],
           ["image", "🖼️ From Image"],
           ["uxml", "📐 Enrich UXML"],
+          ["pack", "Pack assembly"],
         ] as [InputMode, string][]).map(([m, lbl]) => (
           <button key={m} data-testid={`chat-input-mode-${m}`} onClick={() => { if (m !== inputMode) invalidate(); setInputMode(m); }} className={`rounded py-1 border ${inputMode === m ? "bg-sky-700 border-sky-400 text-white" : "bg-slate-800 border-slate-700 text-slate-300"}`}>
             {lbl}
@@ -241,6 +275,25 @@ export function AiChatUxmlPanel() {
       </div>
 
       <div className="rounded border border-sky-800/60 bg-sky-950/25 p-2 space-y-1.5">
+        {inputMode === "pack" && <div className="space-y-2">
+          <label>Loaded pack
+            <select aria-label="Loaded pack" value={packId} className="block w-full rounded bg-slate-900 p-1"
+              onChange={e=>{invalidate();setProposal("");setPackId(e.target.value);}}>
+              {!selected && <option value={packId} disabled>Pack unavailable</option>}
+              {listDomainPacks().map(p=><option key={p.id} value={p.id}>{p.label} · {p.version}</option>)}
+            </select>
+          </label>
+          {packInfo ? <>
+            <p>{packInfo.capabilities.geometry.length} modelling macros · {packInfo.capabilities.simulation.length} simulation macros · {packInfo.capabilities.route_kinds.length} route kinds</p>
+            <p>Illustrative Studio UXML. Review the prompt before sharing pack data.</p>
+            <details><summary>Review schema, capabilities and prompt</summary>
+              <textarea readOnly aria-label="Pack prompt" rows={8} className="w-full bg-slate-950 font-mono" value={groundedPrompt}/>
+            </details>
+            {packInfo.example ? <button className="text-sky-300 underline" onClick={()=>{
+              invalidate();setProposal(JSON.stringify(packInfo.example,null,2));
+            }}>Use verified example</button> : <p>No standalone geometry example passed verification.</p>}
+          </> : <p>Choose a loaded pack to refresh the prompt.</p>}
+        </div>}
         {inputMode === "image" && (
           <div className="space-y-1.5">
             <input ref={imgInputRef} data-testid="chat-image-input" type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImageFile(f); }} />
@@ -277,17 +330,17 @@ export function AiChatUxmlPanel() {
             </label>
           )}
         </div>
-        <textarea data-testid="chat-uxml-brief" value={userBrief} onChange={(e) => setUserBrief(e.target.value)} rows={2} className="w-full rounded border border-slate-700 bg-slate-950 p-1.5 text-[11px]" />
+        <textarea data-testid="chat-uxml-brief" value={userBrief} onChange={(e) => { if(inputMode==="pack") invalidate(); setUserBrief(e.target.value); }} rows={2} className="w-full rounded border border-slate-700 bg-slate-950 p-1.5 text-[11px]" />
         <div className="flex gap-1.5">
           <button
-            data-testid="copy-grounded-prompt-btn"
-            onClick={() => { void navigator.clipboard?.writeText(groundedPrompt); setStatusMsg(`Copied grounded ${inputMode === "uxml" ? "UxmlSimOverlayV1" : "MacroAssemblyV2"} prompt!`); }}
+            data-testid="copy-grounded-prompt-btn" disabled={!groundedPrompt}
+            onClick={() => { void navigator.clipboard?.writeText(groundedPrompt); setStatusMsg(`Copied grounded ${inputMode === "pack" ? "pack assembly" : inputMode === "uxml" ? "UxmlSimOverlayV1" : "MacroAssemblyV2"} prompt!`); }}
             className="flex-1 rounded bg-sky-700 py-1 font-semibold text-white hover:bg-sky-600"
           >
             📋 Copy AI Prompt
           </button>
           <button
-            disabled={busy}
+            disabled={busy || !groundedPrompt}
             onClick={() => void handleCallEndpoint(groundedPrompt)}
             className="rounded border border-emerald-600 bg-emerald-950/60 px-2.5 py-1 font-semibold text-emerald-200 hover:bg-emerald-900 disabled:opacity-40"
           >
@@ -307,8 +360,8 @@ export function AiChatUxmlPanel() {
       </div>
 
       <div className="space-y-1.5">
-        <div className="font-bold uppercase text-[10px] text-slate-300">2. Paste AI JSON (MacroAssemblyV2 or UxmlSimOverlayV1)</div>
-        <textarea data-testid="chat-uxml-json" value={jsonText} onChange={(e) => { invalidate(); setJsonText(e.target.value); }} rows={8} className="w-full rounded border border-slate-700 bg-slate-950 p-1.5 font-mono text-[10px]" spellCheck={false} />
+        <div className="font-bold uppercase text-[10px] text-slate-300">2. Paste AI JSON {inputMode === "pack" ? "(pack-assembly-intent-v1)" : "(MacroAssemblyV2 or UxmlSimOverlayV1)"}</div>
+        <textarea data-testid="chat-uxml-json" value={inputMode === "pack" ? proposal : jsonText} onChange={(e) => { invalidate(); (inputMode === "pack" ? setProposal : setJsonText)(e.target.value); }} rows={8} className="w-full rounded border border-slate-700 bg-slate-950 p-1.5 font-mono text-[10px]" spellCheck={false} />
         <div className="grid grid-cols-3 gap-1">
           <button data-testid="chat-dryrun-btn" onClick={() => { runVerify(); }} className="rounded border border-slate-600 bg-slate-800 py-1 font-semibold hover:border-sky-400">🔍 Dry-Run</button>
           <button data-testid="chat-load-sim-btn" onClick={() => void handleLoadAndSimulate()} className="rounded bg-emerald-600 py-1 font-semibold text-white hover:bg-emerald-500">▶ Load &amp; Sim</button>

@@ -1,0 +1,57 @@
+import {validateMotionIntent} from "../contracts/intentValidators.mjs";
+import { loadPair, writeSimulation, type Simulation } from "../import/uxml/paired";
+import { readUxmlDocument } from "../import/uxml/uxmlDocument.mjs";
+import { compileOrApplyMacroJson } from "../macros/assemblyCompiler";
+import type { MacroPatchOperation } from "../macros/operations";
+
+type Proposal = Pick<Simulation, "mode" | "bindings"> & {
+  schema_version: "paired-motion-intent-v1";
+  geometry_sha256: string;
+  duration_s: number;
+};
+
+function isProposal(value:unknown): value is Proposal {
+  return validateMotionIntent(value);
+}
+
+export async function describeGeometry(geometry: string) {
+  const empty = await writeSimulation(geometry, {mode:"illustrative", duration:4, bindings:[]});
+  const {assembly} = await loadPair(geometry, empty);
+  return motionSummary(empty,assembly);
+}
+
+export function motionSummary(companion:string,assembly:Awaited<ReturnType<typeof loadPair>>["assembly"]) {
+  const {header, units} = readUxmlDocument(companion, true);
+  return {
+    geometry_sha256: header.sha256, units,
+    movable: assembly.parts.filter(p => p.motion).map(p => ({
+      part: p.id, kind: p.motion!.kind, axis: p.motion!.axis, stroke_m: p.motion!.stroke
+    }))
+  };
+}
+
+export async function compileMotionIntent(geometry: string, proposal: unknown) {
+  if (!isProposal(proposal)) throw Error("Invalid motion intent: " + JSON.stringify(validateMotionIntent.errors));
+  const {mode, duration_s:duration, bindings, geometry_sha256} = proposal;
+  const empty = await writeSimulation(geometry, {mode, duration, bindings:[]});
+  if (readUxmlDocument(empty, true).header.sha256 !== geometry_sha256)
+    throw Error("Stale geometry reference. Request a new proposal.");
+
+  // Validate all source IDs, ranges and permissions using the actual paired reader.
+  // These operations never accept raw scene mutations or node IDs from the caller.
+  const xml = await writeSimulation(geometry, {mode, duration, bindings});
+  const pair = await loadPair(geometry, xml);
+  const {scene} = pair;
+  const {scene:rest} = await loadPair(geometry, empty);
+  const operations: MacroPatchOperation[] = [
+    ...scene.params.map(param => ({op:"upsert_param" as const, param})),
+    ...(scene.joints ?? []).map(joint => ({op:"upsert_joint" as const, joint})),
+    ...scene.timeline.tracks.map(track => ({op:"upsert_track" as const, track}))
+  ];
+  const macro = {schema_version:"macro-operations-v1", operations};
+  const replay = compileOrApplyMacroJson(macro, rest);
+  if (!replay.ok) throw Error(JSON.stringify(replay.diagnostics));
+  const motion = (s: typeof scene) => JSON.stringify([s.params,s.joints,s.timeline]);
+  if (motion(replay.scene)!==motion(scene)) throw Error("Macro replay differs from paired motion");
+  return {xml, macro, pair, rest, scene:replay.scene};
+}

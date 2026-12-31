@@ -1,0 +1,9 @@
+{
+  "schema_version": "paired-motion-intent-v1",
+  "geometry_sha256": "07119792dd5c4c01861a8d18712511918bd7e1002fdc63ff52f1f57c8f533364",
+  "mode": "illustrative",
+  "duration_s": 4,
+  "bindings": [
+    { "part": "[\"FV-101\",\"stem\"]", "samples": [[0, 0], [2, 1], [4, 0]] }
+  ]
+}

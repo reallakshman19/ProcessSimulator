@@ -60,7 +60,7 @@ export const MECHANICAL_PACK: DomainPackV2 = {
       inputs_schema: { stroke_m: { type: "number", label: "Stroke Half-Amp", unit: "m", min: 0.2, max: 3.0, default: 1.15 }, cycle_hz: { type: "number", label: "Cycle Frequency", unit: "Hz", min: 0.05, max: 1.5, default: 0.22 } },
       controls: [{ id: "drive_speed", label: "Drive Speed", unit: "x", value: 1.0, min: 0, max: 2.0, step: 0.05, control: "slider" }],
       states: [{ id: "carriage_x", label: "Carriage Travel", unit: "m", value: 0.0, min: -4.0, max: 4.0 }, { id: "motor_rpm", label: "Drive Motor RPM", unit: "rpm", value: 60.0, min: 0, max: 300 }],
-      rules: [{ id: "r_stroke", kind: "sine_wave", output_param: "carriage_x", amplitude: 1.15, frequency_hz: 0.22, bias: 0.0 }, { id: "r_rpm", kind: "expr", output_param: "motor_rpm", expression: "90 * drive_speed" }],
+      rules: [{ id: "r_stroke", kind: "sine_wave", output_param: "carriage_x", amplitude: "$in.stroke_m", frequency_hz: "$in.cycle_hz", bias: 0.0 }, { id: "r_rpm", kind: "expr", output_param: "motor_rpm", expression: "90 * drive_speed" }],
       socket_bindings: [
         { kind: "drive_node", part: "carriage", config: { translate_param: "carriage_x", translate_axis: "x", translate_scale: 1.0 } },
         { kind: "drive_node", part: "pinion", config: { spin_param: "drive_speed", spin_axis: "z", spin_deg_per_s: -180 } },
