@@ -1,0 +1,18 @@
+import { useState } from "react";
+import type { StoryboardPresetId } from "../camera/storyboardPresets";
+import type { CameraPathMode, EaseKind, Vec3 } from "../contracts/ir";
+import { useStudioStore } from "../state/store";
+const EASE_OPTS: EaseKind[] = ["linear", "step", "smoothstep", "ease_in_cubic", "ease_out_cubic", "ease_in_out_cubic", "spring_damped"];
+const PRESETS: { id: StoryboardPresetId; label: string }[] = [{ id: "explainer_3shot", label: "3-Shot Explainer" }, { id: "orbit_360", label: "360° Flyaround" }, { id: "explode_showcase", label: "Explode & Inspect" }, { id: "cutaway_walkthrough", label: "Cutaway Walkthrough" }];
+export function StoryboardPanel({ onSeek, cameraPoseRef }: { onSeek: (t: number) => void; cameraPoseRef: React.MutableRefObject<{ pos: Vec3; target: Vec3 }> }) {
+  const st = useStudioStore(), [selId, setSelId] = useState<string | null>(null); if (!st.scene) return null;
+  const shots = st.scene.storyboard ?? [], sel = shots.find((s) => s.id === selId) ?? shots[0] ?? null;
+  return (
+    <div className="space-y-3 text-xs">
+      <div className="rounded border border-slate-800 bg-slate-950/70 p-2 space-y-1.5"><div className="flex justify-between"><span className="text-[10px] font-semibold uppercase text-sky-300">Camera Flight</span><button onClick={() => st.setCameraMode(st.cameraMode === "authored" ? "orbit" : "authored")} className="rounded bg-slate-800 px-2 py-0.5 text-[10px] border border-slate-700">{st.cameraMode === "authored" ? "Tour" : "Orbit"}</button></div><div className="flex justify-between"><span>Path Mode</span><select value={st.scene.camera.path_mode ?? "keyframe_linear"} onChange={(e) => st.setCameraPathMode(e.target.value as CameraPathMode)} className="rounded border border-slate-700 bg-slate-800 px-1 py-0.5 text-[10px]"><option value="catmull_rom_spline">Catmull-Rom</option><option value="keyframe_linear">Linear</option></select></div><label className="flex justify-between"><span>Captions</span><input type="checkbox" checked={st.showCaptions} onChange={(e) => st.setShowCaptions(e.target.checked)} /></label></div>
+      <div className="grid grid-cols-2 gap-1">{PRESETS.map((p) => <button key={p.id} onClick={() => { st.applyStoryboardPreset(p.id); onSeek(0); }} className="rounded border border-slate-700 bg-slate-800 py-1.5 text-[10px]">{p.label}</button>)}</div>
+      <div className="space-y-1"><div className="flex justify-between"><span className="text-[10px] uppercase text-slate-400">Shots ({shots.length})</span><button onClick={() => { const id = st.captureShotFromView(cameraPoseRef.current.pos, cameraPoseRef.current.target); if (id) setSelId(id); }} className="rounded bg-sky-600 px-2 py-0.5 text-[10px] text-white">+ Capture</button></div>{shots.map((sh) => <div key={sh.id} onClick={() => setSelId(sh.id)} className={`rounded px-2 py-1 cursor-pointer border ${sel?.id === sh.id ? "bg-sky-900/50 border-sky-500" : "bg-slate-800/50 border-transparent"}`}><div className="flex justify-between"><span className="truncate">{sh.title}</span><span className="font-mono text-[9.5px] text-sky-300">{sh.start_s.toFixed(1)}–{sh.end_s.toFixed(1)}s</span></div></div>)}</div>
+      {sel && <div className="rounded border border-sky-800/70 bg-slate-950/75 p-2 space-y-1"><input type="text" value={sel.title} onChange={(e) => st.updateStoryboardShot(sel.id, { title: e.target.value })} className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1" /><select value={sel.ease} onChange={(e) => st.updateStoryboardShot(sel.id, { ease: e.target.value as EaseKind })} className="w-full rounded border border-slate-700 bg-slate-800 px-1 py-0.5 text-[10px]">{EASE_OPTS.map((e) => <option key={e} value={e}>{e}</option>)}</select></div>}
+    </div>
+  );
+}

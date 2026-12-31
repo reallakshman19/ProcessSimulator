@@ -1,0 +1,1356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CutawayMotionStudio v0.9 — Offline Studio (Dual Macros, Socket Routes, Safe Expr/Table1D, UXML)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #020617; color: #f1f5f9; font: 12.5px/1.4 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 12px; background: #0f172a; border-bottom: 1px solid #1e293b; flex-wrap: wrap; }
+  .brand { font-weight: 700; color: #38bdf8; letter-spacing: 0.25px; font-size: 13px; }
+  .pill { padding: 2px 6px; border-radius: 4px; font: 600 10px Consolas, monospace; background: #1e293b; color: #cbd5e1; }
+  .pill-warn { background: #451a03; border: 1px solid #d97706; color: #fcd34d; }
+  .pill-mode { background: #082f49; border: 1px solid #0284c7; color: #7dd3fc; }
+  select, button, input[type="range"], input[type="number"], input[type="text"] { font: inherit; }
+  select, button { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; border-radius: 5px; padding: 3px 8px; cursor: pointer; font-size: 11.5px; }
+  button:hover { background: #334155; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: #0284c7; border-color: #0369a1; color: #fff; font-weight: 600; }
+  .btn-primary:hover { background: #0369a1; }
+  .btn-green { background: #059669; border-color: #047857; color: #fff; font-weight: 600; }
+  .btn-danger { background: #450a0a; border-color: #991b1b; color: #fca5a5; }
+  .btn-active { background: #0c4a6e; border-color: #38bdf8; color: #e0f2fe; }
+  .main { display: flex; flex: 1; min-height: 0; }
+  .stage { position: relative; flex: 1; min-width: 0; background: #0b1220; overflow: hidden; cursor: default; user-select: none; }
+  canvas, svg.overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  svg.overlay { pointer-events: none; }
+  svg.overlay .drag-lbl { pointer-events: auto; cursor: move; }
+  .hud { position: absolute; left: 10px; top: 10px; background: rgba(15,23,42,0.88); border: 1px solid #334155; border-radius: 6px; padding: 5px 9px; max-width: 420px; font-size: 10.5px; color: #cbd5e1; pointer-events: none; }
+  .hud strong { color: #f8fafc; font-size: 11.5px; display: block; margin-bottom: 1px; }
+  .hud-hint { position: absolute; left: 10px; bottom: 8px; background: rgba(15,23,42,0.75); border: 1px solid #1e293b; border-radius: 5px; padding: 3px 8px; font-size: 10px; color: #94a3b8; pointer-events: none; }
+  aside { width: 325px; background: #0f172a; border-left: 1px solid #1e293b; display: flex; flex-direction: column; }
+  .tabs { display: grid; grid-template-columns: repeat(8, 1fr); border-bottom: 1px solid #1e293b; }
+  .tabs button { border: 0; border-radius: 0; background: transparent; padding: 8px 2px; font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: #94a3b8; }
+  .tabs button.active { color: #38bdf8; border-bottom: 2px solid #38bdf8; background: #1e293b; }
+  .panel { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 8px; }
+  .ro { background: #020617; border: 1px solid #1e293b; border-radius: 4px; padding: 4px 7px; display: flex; justify-content: space-between; font-family: Consolas, monospace; font-size: 11px; }
+  .ro span:last-child { color: #6ee7b7; }
+  .vec3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .vec3 input, .inp { width: 100%; background: #020617; color: #f1f5f9; border: 1px solid #334155; border-radius: 4px; padding: 3px 5px; font: 11px Consolas, monospace; }
+  .node-item { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 4px 7px; background: #1e293b; border: 1px solid transparent; border-radius: 4px; font-size: 11px; }
+  .node-item.sel { border-color: #38bdf8; background: #0c4a6e; }
+  .dropzone { border: 2px dashed #475569; border-radius: 7px; padding: 12px; text-align: center; background: #020617; }
+  .dropzone.over { border-color: #38bdf8; background: #082f49; }
+  textarea { width: 100%; height: 240px; background: #020617; color: #e2e8f0; border: 1px solid #334155; border-radius: 5px; padding: 7px; font: 10.5px/1.38 Consolas, monospace; resize: vertical; }
+  .diag { border-radius: 5px; padding: 6px 8px; font-size: 10.5px; border: 1px solid; }
+  .diag-err { background: #450a0a; border-color: #ef4444; color: #fecaca; }
+  .diag-warn { background: #451a03; border-color: #d97706; color: #fde68a; }
+  .diag-info { background: #052e16; border-color: #16a34a; color: #bbf7d0; }
+  .kf-editor { border-top: 1px solid #1e293b; background: #020617; max-height: 155px; display: flex; flex-direction: column; }
+  .kf-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 12px; background: #0f172a; border-bottom: 1px solid #1e293b; flex-wrap: wrap; }
+  .kf-lanes { overflow-y: auto; }
+  .kf-lane { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-bottom: 1px solid #0f172a; }
+  .kf-label { width: 175px; flex-shrink: 0; font: 10px Consolas, monospace; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; justify-content: space-between; align-items: center; }
+  .kf-rail { position: relative; flex: 1; height: 20px; background: #0f172a; border: 1px solid #1e293b; border-radius: 3px; cursor: pointer; }
+  .kf-head { position: absolute; top: 0; bottom: 0; width: 1.5px; background: #38bdf8; pointer-events: none; }
+  .kf-diamond { position: absolute; top: 50%; width: 11px; height: 11px; background: #0ea5e9; border: 1px solid #e0f2fe; transform: translate(-50%, -50%) rotate(45deg); cursor: ew-resize; padding: 0; }
+  .kf-diamond.sel { background: #fbbf24; border-color: #fff; transform: translate(-50%, -50%) rotate(45deg) scale(1.25); }
+  footer { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: #0f172a; border-top: 1px solid #1e293b; }
+  footer input[type="range"] { flex: 1; accent-color: #38bdf8; }
+  .mono { font-family: Consolas, monospace; font-size: 11px; color: #cbd5e1; }
+  @media (max-width: 860px) {
+    .main { flex-direction: column; }
+    aside { width: 100%; height: 230px; border-left: 0; border-top: 1px solid #1e293b; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <span class="brand">CutawayMotionStudio v0.9</span>
+      <span class="pill">motion-scene-ir-v1</span>
+      <span class="pill pill-mode">OFFLINE 2.5D STUDIO</span>
+      <span id="provBadge" class="pill pill-warn">DEMO ILLUSTRATIVE ONLY</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+      <button id="snapBtn" class="btn-active" title="Snap nodes & keyframes to grid">Snap</button>
+      <button id="undoBtn" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
+      <button id="redoBtn" disabled title="Redo (Ctrl+Y)">↷ Redo</button>
+      <select id="presetSel">
+        <option value="cyclone">Demo: Cyclone Dual-Macro (Revolve + Expr/Table1D)</option>
+        <option value="tour">Demo: Multi-Shot Explainer Tour</option>
+        <option value="manifold">Template: Curved Pipe Manifold</option>
+        <option value="pump">Template: Centrifugal Pump</option>
+        <option value="valve">Template: Control Valve</option>
+        <option value="kod">Template: Knockout Drum</option>
+        <option value="actuator">Demo: Keyframed Actuator</option>
+        <option value="vessel">Demo: Tank + Relief Valve</option>
+        <option value="hx">Demo: Heat Exchanger</option>
+        <option value="blank">Blank Starter Template</option>
+      </select>
+      <label style="cursor:pointer;background:#1e293b;border:1px solid #334155;border-radius:5px;padding:3px 8px;font-size:11.5px;">
+        Load IR <input id="fileIn" type="file" accept=".json" style="display:none" />
+      </label>
+      <button id="exportBtn">Export IR</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <svg class="overlay" id="svg"></svg>
+      <div class="hud">
+        <strong id="hudTitle">—</strong>
+        <span id="hudScope">—</span>
+      </div>
+      <div class="hud-hint">Dual-Macro 3D (Revolve/Extrude) + Safe Expr/Table1D Sim + Multi-Entity UXML</div>
+    </div>
+
+    <aside>
+      <div class="tabs">
+        <button data-tab="controls" class="active">Ctrl</button>
+        <button data-tab="author">Auth</button>
+        <button data-tab="camera">Cam</button>
+        <button data-tab="materials">Mat</button>
+        <button data-tab="import">Imp</button>
+        <button data-tab="ai">AI</button>
+        <button data-tab="export">Exp</button>
+        <button data-tab="json">JSON</button>
+      </div>
+      <div class="panel" id="panel"></div>
+    </aside>
+  </div>
+
+  <div class="kf-editor" id="kfEditor">
+    <div class="kf-bar">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:#94a3b8;">Keyframe Tracks</span>
+        <button id="addCamKfBtn">+ Cam KF</button>
+        <button id="addNodePosKfBtn">+ Sel Node Pos KF</button>
+        <button id="addNodeRotKfBtn">+ Sel Node Rot KF</button>
+        <button id="addExplodeKfBtn">+ Explode KF</button>
+      </div>
+      <div id="kfInline"></div>
+    </div>
+    <div class="kf-lanes" id="kfLanes"></div>
+  </div>
+
+  <footer>
+    <button id="playBtn" class="btn-primary">Pause</button>
+    <button id="resetBtn">Reset</button>
+    <button id="toggleTracksBtn" class="btn-active">Tracks</button>
+    <input id="scrub" type="range" min="0" max="12" step="0.05" value="0" />
+    <span class="mono" id="timeTxt">0.00s / 6.0s</span>
+    <select id="spdSel">
+      <option value="0.25">0.25×</option>
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1.0×</option>
+      <option value="2">2.0×</option>
+    </select>
+    <span class="mono" id="ptclTxt">0 ptcl</span>
+  </footer>
+</div>
+
+<script>
+const PRESETS = {
+  cyclone: {"schema_version": "motion-scene-ir-v1", "scene_id": "demo_cyclone_dual_macro", "title": "Demo: Cyclone Separator (Dual-Macro Revolve + Extrude + Expr/Table1D)", "provenance": "DEMO_ILLUSTRATIVE_ONLY", "units": {"length": "m", "time": "s"}, "scope_notice": "Illustrative Dual-Macro cutaway visualization \u2014 NOT for certified cyclone sizing.", "solver": {"fixed_dt_s": 0.016, "max_substeps": 4, "particle_capacity": 1200, "rng_seed": 808, "duration_s": 10.0, "loop": true}, "params": [{"id": "inlet_flow", "label": "Gas-Solids Feed Flow", "unit": "x", "value": 1.3, "min": 0, "max": 2.5, "step": 0.05, "provenance": "demo_illustrative", "control": "slider"}, {"id": "dust_loading", "label": "Solids Loading", "unit": "x", "value": 1.0, "min": 0, "max": 2.0, "step": 0.05, "provenance": "demo_illustrative", "control": "slider"}, {"id": "delta_p_kpa", "label": "Cyclone Delta-P", "unit": "kPa", "value": 4.74, "min": 0, "max": 25, "provenance": "demo_illustrative", "control": "readonly"}, {"id": "sep_eff_pct", "label": "Collection Efficiency", "unit": "%", "value": 91.1, "min": 0, "max": 100, "provenance": "demo_illustrative", "control": "readonly"}, {"id": "dust_rate", "label": "Underflow Dust Rate", "unit": "x", "value": 1.18, "min": 0, "max": 3, "provenance": "demo_illustrative", "control": "readonly"}], "rules": [{"id": "r_dp", "kind": "expr", "output_param": "delta_p_kpa", "expression": "2.6 * inlet_flow ^ 2 + 0.35 * dust_loading"}, {"id": "r_eff", "kind": "table_1d", "input_param": "inlet_flow", "output_param": "sep_eff_pct", "points": [[0, 10], [0.5, 62], [1, 86], [1.5, 94.5], [2.5, 97.5]]}, {"id": "r_dust", "kind": "expr", "output_param": "dust_rate", "expression": "inlet_flow * dust_loading * (sep_eff_pct / 100)"}], "camera": {"position": [0, 0.4, 11.2], "target": [0, 0.2, 0], "fov_deg": 38, "projection": "perspective", "path_mode": "catmull_rom_spline"}, "cutaway": {"enabled": true, "axis": "z", "offset": 0.2, "invert": false, "cap_fill": true, "cap_color": "#f97316", "cap_hatch": true}, "materials": [{"id": "m_cyc_shell", "preset": "steel", "color": "#94a3b8", "metalness": 0.58, "roughness": 0.36, "opacity": 0.48}, {"id": "m_cyc_int", "preset": "steel", "color": "#334155", "metalness": 0.72, "roughness": 0.32, "opacity": 1}, {"id": "m_cyc_in", "preset": "steel", "color": "#1e3a5f", "metalness": 0.52, "roughness": 0.34, "opacity": 0.94}, {"id": "m_flg_bolt", "preset": "steel", "color": "#f59e0b", "metalness": 0.85, "roughness": 0.22, "opacity": 1}], "imported_assets": [], "nodes": [{"id": "inst_CYC_101", "parent_id": null, "name": "CYC-101 (Primary Cyclone)", "kind": "group", "position": [0, 0.2, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true}, {"id": "inst_CYC_101_body_shell", "parent_id": "inst_CYC_101", "name": "Cyclone Revolved Shell", "kind": "revolve_profile", "material_id": "m_cyc_shell", "position": [0, 0, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "clippable": true, "explode_vector": [0, 0, -1.4], "geom": {"segments": 40, "profile": [[0.252, -2.4], [0.9, 0], [0.9, 2.1], [0.34, 2.1]]}}, {"id": "inst_CYC_101_vortex_finder", "parent_id": "inst_CYC_101", "name": "Vortex Finder Pipe", "kind": "cylinder", "material_id": "m_cyc_int", "position": [0, 1.512, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [0, 1.5, 0], "geom": {"radius": 0.34, "height": 2.415}}, {"id": "inst_CYC_101_inlet_chute", "parent_id": "inst_CYC_101", "name": "Tangential Inlet Chute", "kind": "box", "material_id": "m_cyc_in", "position": [-1.116, 1.638, 0.504], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [-1.2, 0, 0.4], "geom": {"width": 1.35, "height": 0.621, "depth": 0.46}}, {"id": "inst_CYC_101_dust_bin", "parent_id": "inst_CYC_101", "name": "Dust Collection Boot", "kind": "cylinder", "material_id": "m_cyc_int", "position": [0, -2.72, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [0, -1.4, 0], "geom": {"radius_top": 0.288, "radius_bottom": 0.396, "height": 0.64}}, {"id": "inst_FLG_TOP_ring", "parent_id": "inst_CYC_101", "name": "Extruded Outlet Flange", "kind": "extrude_profile", "material_id": "m_cyc_int", "position": [0, 2.688, 0], "rotation_deg": [90, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [0, 1.8, 0], "geom": {"depth": 0.08, "bevel": 0.008, "shape": [[0.52, 0], [0.45, 0.26], [0.26, 0.45], [0, 0.52], [-0.26, 0.45], [-0.45, 0.26], [-0.52, 0], [-0.45, -0.26], [-0.26, -0.45], [0, -0.52], [0.26, -0.45], [0.45, -0.26]], "holes": [[[0.34, 0], [0.294, -0.17], [0.17, -0.294], [0, -0.34], [-0.17, -0.294], [-0.294, -0.17], [-0.34, 0], [-0.294, 0.17], [-0.17, 0.294], [0, 0.34], [0.17, 0.294], [0.294, 0.17]]]}}], "emitters": [{"id": "em_feed", "origin": [-1.71, 1.838, 0.504], "jitter": [0.06, 0.1, 0.1], "direction": [1, -0.05, 0], "spread_deg": 16, "speed_min": 2.4, "speed_max": 3.6, "rate_per_s": 65, "life_s": 1.6, "size": 0.085, "phase_id": 0, "color": "#38bdf8", "gravity": [0, -1.2, 0], "drag": 0.18, "rate_param": "inlet_flow", "speed_param": "inlet_flow"}, {"id": "em_gas", "origin": [0, 2.888, 0], "jitter": [0.1, 0.05, 0.1], "direction": [0, 1, 0], "spread_deg": 12, "speed_min": 2.2, "speed_max": 3.4, "rate_per_s": 45, "life_s": 1.1, "size": 0.08, "phase_id": 2, "color": "#e2e8f0", "gravity": [0, 0.8, 0], "drag": 0.12, "rate_param": "inlet_flow", "speed_param": "inlet_flow"}, {"id": "em_dust", "origin": [0, -2.84, 0], "jitter": [0.08, 0.05, 0.08], "direction": [0, -1, 0], "spread_deg": 14, "speed_min": 0.9, "speed_max": 1.6, "rate_per_s": 55, "life_s": 1.4, "size": 0.09, "phase_id": 1, "color": "#f59e0b", "gravity": [0, -2.8, 0], "drag": 0.2, "rate_param": "dust_rate", "speed_param": "dust_rate"}], "colliders": [{"id": "col_shell", "kind": "kill_outside", "center": [0, 0, 0], "half_extents": [5.5, 5.5, 4.5], "restitution": 0}], "annotations": [{"id": "ann_pdi", "kind": "gauge", "text": "PDI-101", "unit": "kPa", "anchor": [-1.71, 1.838, 0.504], "offset_px": [-95, -42], "param_id": "delta_p_kpa", "min": 0, "max": 20, "warn_at": 12}, {"id": "ann_eff", "kind": "gauge", "text": "EFF-101", "unit": "%", "anchor": [0, 2.888, 0], "offset_px": [95, -18], "param_id": "sep_eff_pct", "min": 0, "max": 100, "warn_at": 96}], "audio_cues": [{"id": "cyclone_rumble", "kind": "noise_rumble", "param_id": "inlet_flow", "min_val": 0, "max_val": 2.5, "gain": 0.14, "freq_hz": 190}], "storyboard": [{"id": "sh_1", "title": "1. Dual-Macro Cyclone", "caption": "Revolved shell + bolted flange + expr/table_1d sim.", "start_s": 0, "end_s": 10, "camera_position": [0, 0.4, 11.2], "camera_target": [0, 0.2, 0], "fov_deg": 38, "ease": "linear", "explode_factor": 0}], "macro_assembly": {"schema_version": "macro-assembly-v1", "provenance": "AI_BLUEPRINT_ILLUSTRATIVE", "title": "Demo: Cyclone Dual-Macro", "units": {"length": "mm"}, "instances": [{"id": "CYC-101", "macro_id": "cyclone.separator@1", "inputs": {"body_od_mm": 1800, "cyl_h_mm": 2100, "cone_h_mm": 2400, "vortex_od_mm": 680, "inlet_w_mm": 460, "cutaway": true}, "pos_mm": [0, 200, 0]}, {"id": "FLG-TOP", "macro_id": "flange.bolted@1", "inputs": {"pipe_od_mm": 680, "flange_od_mm": 980, "thickness_mm": 75, "bolt_count": 8}, "attach": {"my_socket": "face_a", "to_socket": "CYC-101.gas_outlet"}}], "sim_instances": [{"id": "sim_cyc", "macro_id": "sim.cyclone_separation@1", "inputs": {"k_dp": 2.6, "nominal_flow": 1.3}, "socket_map": {"inlet": "CYC-101.inlet", "gas_outlet": "CYC-101.gas_outlet", "dust_underflow": "CYC-101.dust_underflow", "vortex_core": "CYC-101.vortex_core"}, "part_map": {"shell_bounds": "CYC-101.body_shell"}}]}, "timeline": {"tracks": []}},
+  tour: {"schema_version": "motion-scene-ir-v1", "scene_id": "demo_multishot_explainer_tour", "title": "Demo: Multi-Shot Explainer Tour", "provenance": "DEMO_ILLUSTRATIVE_ONLY", "units": {"length": "m", "time": "s"}, "scope_notice": "Illustrative explainer tour.", "solver": {"fixed_dt_s": 0.016, "max_substeps": 4, "particle_capacity": 600, "rng_seed": 2027, "duration_s": 12, "loop": true}, "params": [{"id": "inlet_flow", "label": "Inlet Stream", "unit": "x", "value": 1.15, "min": 0, "max": 2.2, "step": 0.05, "provenance": "demo_illustrative", "control": "slider"}], "rules": [], "camera": {"position": [-3.6, 0.5, 8.2], "target": [-2.4, 0.1, 0], "fov_deg": 36, "projection": "perspective", "path_mode": "catmull_rom_spline"}, "cutaway": {"enabled": true, "axis": "z", "offset": 0.2, "invert": false, "cap_fill": true, "cap_color": "#f97316", "cap_hatch": true}, "materials": [{"id": "shell_steel", "preset": "steel", "color": "#cbd5e1", "metalness": 0.58, "roughness": 0.36, "opacity": 0.44}], "imported_assets": [], "nodes": [{"id": "main_shell", "parent_id": null, "name": "Cutaway Housing", "kind": "capsule", "material_id": "shell_steel", "position": [0, 0, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "clippable": true, "geom": {"radius": 1.65, "length": 5}}], "emitters": [], "colliders": [], "annotations": [], "audio_cues": [], "storyboard": [{"id": "shot_1", "title": "1. Inlet Entry", "caption": "Upstream framing.", "start_s": 0, "end_s": 6, "camera_position": [-3.6, 0.5, 8.2], "camera_target": [-2.4, 0.1, 0], "fov_deg": 36, "ease": "ease_in_out_cubic", "explode_factor": 0}, {"id": "shot_2", "title": "2. Full Overview", "caption": "Complete cutaway elevation.", "start_s": 6, "end_s": 12, "camera_position": [0, 1.1, 13.8], "camera_target": [0, 0.25, 0], "fov_deg": 38, "ease": "ease_in_out_cubic", "explode_factor": 0}], "timeline": {"tracks": [{"id": "cam_pos", "target": "camera.position", "value_type": "vec3", "keyframes": [{"t": 0, "v": [-3.6, 0.5, 8.2], "ease": "linear"}, {"t": 6, "v": [0, 1.1, 13.8], "ease": "ease_in_out_cubic"}, {"t": 12, "v": [-3.6, 0.5, 8.2], "ease": "ease_in_out_cubic"}]}, {"id": "cam_tgt", "target": "camera.target", "value_type": "vec3", "keyframes": [{"t": 0, "v": [-2.4, 0.1, 0], "ease": "linear"}, {"t": 6, "v": [0, 0.25, 0], "ease": "ease_in_out_cubic"}, {"t": 12, "v": [-2.4, 0.1, 0], "ease": "ease_in_out_cubic"}]}]}},
+  manifold: {"schema_version": "motion-scene-ir-v1", "scene_id": "template_curved_piping_manifold", "title": "Template: Curved Pipe-Routing Manifold", "provenance": "DEMO_ILLUSTRATIVE_ONLY", "units": {"length": "m", "time": "s"}, "scope_notice": "Illustrative piping template only.", "solver": {"fixed_dt_s": 0.016, "max_substeps": 4, "particle_capacity": 0, "rng_seed": 313, "duration_s": 8, "loop": true}, "params": [{"id": "main_flow", "label": "Main Flow", "unit": "x", "value": 1.2, "min": -2, "max": 2.5, "step": 0.05, "provenance": "demo_illustrative", "control": "slider"}], "rules": [], "camera": {"position": [0.2, 0.9, 12.2], "target": [0, 0.2, 0], "fov_deg": 38, "projection": "perspective"}, "cutaway": {"enabled": true, "axis": "z", "offset": 0.25, "invert": false, "cap_fill": true, "cap_color": "#f97316", "cap_hatch": true}, "materials": [{"id": "pipe_flow", "preset": "steel", "color": "#1e3a5f", "metalness": 0.45, "roughness": 0.32, "opacity": 0.95, "flow_stripe": true, "flow_speed": 1.6, "flow_color": "#38bdf8"}], "imported_assets": [], "nodes": [{"id": "hdr", "parent_id": null, "name": "Header", "kind": "tube", "material_id": "pipe_flow", "position": [0, 0, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.24, "corner_mode": "fillet_elbow", "bend_radius": 0.65, "points": [[-4, -0.8, 0], [-2, -0.8, 0], [-2, 1.3, 0], [2, 1.3, 0], [2, -0.4, 0], [4, -0.4, 0]]}, "bindings": {"flow_param": "main_flow"}}], "emitters": [], "colliders": [], "annotations": [], "audio_cues": [], "storyboard": [], "timeline": {"tracks": []}},
+  pump: {"schema_version": "motion-scene-ir-v1", "scene_id": "template_centrifugal_pump", "title": "Template: Centrifugal Pump (Exploded Hierarchy)", "description": "Generic starter template illustrating a centrifugal pump cutaway with parent-child rotating impeller sub-assembly, volute section-cap fill, and exploded-assembly vectors.", "provenance": "DEMO_ILLUSTRATIVE_ONLY", "units": {"length": "m", "time": "s"}, "scope_notice": "Illustrative visualization template only \u2014 NOT for API 610 hydraulic sizing, NPSH, or rotordynamics.", "solver": {"fixed_dt_s": 0.016, "max_substeps": 4, "particle_capacity": 1200, "rng_seed": 610, "duration_s": 8.0, "loop": true}, "params": [{"id": "rpm_cmd", "label": "Speed Factor", "unit": "x", "value": 1.0, "min": 0.0, "max": 2.0, "step": 0.05, "provenance": "demo_illustrative", "control": "slider"}, {"id": "discharge_head", "label": "Discharge Head", "unit": "bar(g)", "value": 5.4, "min": 0.0, "max": 12.0, "provenance": "demo_illustrative", "control": "readonly"}], "rules": [{"id": "head_map", "kind": "linear_map", "input_param": "rpm_cmd", "output_param": "discharge_head", "in_min": 0.0, "in_max": 2.0, "out_min": 0.4, "out_max": 10.8}], "camera": {"position": [0.4, 0.5, 11.8], "target": [0.2, 0.1, 0], "fov_deg": 38, "projection": "perspective"}, "cutaway": {"enabled": true, "axis": "z", "offset": 0.25, "invert": false, "cap_fill": true, "cap_color": "#f97316", "cap_hatch": true}, "materials": [{"id": "casing_iron", "preset": "steel", "color": "#64748b", "metalness": 0.65, "roughness": 0.38, "opacity": 0.88}, {"id": "impeller_bronze", "preset": "steel", "color": "#d97706", "metalness": 0.78, "roughness": 0.26, "opacity": 1.0}, {"id": "shaft_steel", "preset": "steel", "color": "#cbd5e1", "metalness": 0.85, "roughness": 0.2, "opacity": 1.0}, {"id": "flange_dark", "preset": "steel", "color": "#334155", "metalness": 0.68, "roughness": 0.35, "opacity": 1.0}], "imported_assets": [], "nodes": [{"id": "volute_casing", "parent_id": null, "name": "Volute Casing", "kind": "torus", "material_id": "casing_iron", "position": [0, 0, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "clippable": true, "explode_vector": [0, 0, -1.6], "geom": {"radius": 1.65, "tube": 0.55}}, {"id": "suction_nozzle", "parent_id": null, "name": "Suction Inlet", "kind": "cylinder", "material_id": "flange_dark", "position": [-2.75, 0, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "clippable": false, "explode_vector": [-1.8, 0, 0], "geom": {"radius": 0.42, "height": 1.6}}, {"id": "discharge_nozzle", "parent_id": null, "name": "Discharge Outlet", "kind": "cylinder", "material_id": "flange_dark", "position": [1.35, 2.25, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "clippable": false, "explode_vector": [0, 1.8, 0], "geom": {"radius": 0.34, "height": 1.7}}, {"id": "bearing_housing", "parent_id": null, "name": "Bearing Housing", "kind": "cylinder", "material_id": "flange_dark", "position": [0, 0, -1.4], "rotation_deg": [90, 0, 0], "scale": [1, 1, 1], "visible": true, "clippable": false, "explode_vector": [0, 0, -2.4], "geom": {"radius": 0.52, "height": 1.4}}, {"id": "rotor_assembly", "parent_id": null, "name": "Impeller Assembly (Parent)", "kind": "group", "position": [0, 0, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [0, 0, 2.1]}, {"id": "impeller_hub", "parent_id": "rotor_assembly", "name": "Impeller Hub", "kind": "cylinder", "material_id": "shaft_steel", "position": [0, 0, 0], "rotation_deg": [90, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.42, "height": 0.55}}, {"id": "vane_1", "parent_id": "rotor_assembly", "name": "Vane 1", "kind": "plate", "material_id": "impeller_bronze", "position": [0.68, 0.14, 0], "rotation_deg": [0, 0, 18], "scale": [1, 1, 1], "visible": true, "explode_vector": [0.55, 0.15, 0], "geom": {"width": 0.85, "height": 0.16, "depth": 0.42}}, {"id": "vane_2", "parent_id": "rotor_assembly", "name": "Vane 2", "kind": "plate", "material_id": "impeller_bronze", "position": [-0.14, 0.68, 0], "rotation_deg": [0, 0, 108], "scale": [1, 1, 1], "visible": true, "explode_vector": [-0.15, 0.55, 0], "geom": {"width": 0.85, "height": 0.16, "depth": 0.42}}, {"id": "vane_3", "parent_id": "rotor_assembly", "name": "Vane 3", "kind": "plate", "material_id": "impeller_bronze", "position": [-0.68, -0.14, 0], "rotation_deg": [0, 0, 198], "scale": [1, 1, 1], "visible": true, "explode_vector": [-0.55, -0.15, 0], "geom": {"width": 0.85, "height": 0.16, "depth": 0.42}}, {"id": "vane_4", "parent_id": "rotor_assembly", "name": "Vane 4", "kind": "plate", "material_id": "impeller_bronze", "position": [0.14, -0.68, 0], "rotation_deg": [0, 0, 288], "scale": [1, 1, 1], "visible": true, "explode_vector": [0.15, -0.55, 0], "geom": {"width": 0.85, "height": 0.16, "depth": 0.42}}], "emitters": [{"id": "suction_flow", "origin": [-3.2, 0, 0], "jitter": [0.05, 0.18, 0.12], "direction": [1, 0, 0], "spread_deg": 14, "speed_min": 1.8, "speed_max": 2.6, "rate_per_s": 55, "life_s": 1.6, "size": 0.085, "phase_id": 0, "color": "#38bdf8", "gravity": [0, 0, 0], "drag": 0.1, "rate_param": "rpm_cmd", "speed_param": "rpm_cmd"}, {"id": "discharge_jet", "origin": [1.35, 1.35, 0], "jitter": [0.12, 0.05, 0.12], "direction": [0, 1, 0], "spread_deg": 10, "speed_min": 2.8, "speed_max": 4.0, "rate_per_s": 65, "life_s": 1.2, "size": 0.085, "phase_id": 1, "color": "#0284c7", "gravity": [0, 0, 0], "drag": 0.05, "rate_param": "rpm_cmd", "speed_param": "rpm_cmd"}], "colliders": [{"id": "pump_bounds", "kind": "kill_outside", "center": [0, 0.8, 0], "half_extents": [4.5, 4.2, 3.0], "restitution": 0.0}], "annotations": [{"id": "lbl_suction", "kind": "label", "text": "SUCTION INLET", "anchor": [-2.8, 0.45, 0], "offset_px": [-35, -32]}, {"id": "lbl_impeller", "kind": "label", "text": "ROTATING IMPELLER", "subtext": "Parent-child hierarchy", "anchor": [0, -0.8, 0], "offset_px": [-40, 42]}, {"id": "lbl_discharge", "kind": "label", "text": "DISCHARGE NOZZLE", "anchor": [1.35, 3.0, 0], "offset_px": [72, -16]}, {"id": "gauge_head", "kind": "gauge", "text": "PT-301", "unit": "bar(g)", "anchor": [1.35, 2.35, 0], "offset_px": [110, 12], "param_id": "discharge_head", "min": 0.0, "max": 12.0, "warn_at": 9.5}], "audio_cues": [{"id": "pump_hum", "kind": "noise_rumble", "param_id": "rpm_cmd", "min_val": 0.0, "max_val": 2.0, "gain": 0.14, "freq_hz": 160}], "timeline": {"tracks": [{"id": "tr_rotor_spin", "target": "node.rotor_assembly.rotation_deg", "value_type": "vec3", "keyframes": [{"t": 0.0, "v": [0, 0, 0], "ease": "linear"}, {"t": 8.0, "v": [0, 0, -1440], "ease": "linear"}]}]}},
+  valve: {"schema_version": "motion-scene-ir-v1", "scene_id": "template_control_valve", "title": "Template: Globe Control Valve (Stem Hierarchy)", "description": "Generic starter template showing a globe control valve cutaway with hierarchical stem/plug/diaphragm assembly, bonnet section-cap fill, and exploded teardown.", "provenance": "DEMO_ILLUSTRATIVE_ONLY", "units": {"length": "m", "time": "s"}, "scope_notice": "Illustrative control-valve cutaway template only \u2014 NOT for ISA-75.01 Cv sizing or noise prediction.", "solver": {"fixed_dt_s": 0.016, "max_substeps": 4, "particle_capacity": 1000, "rng_seed": 7501, "duration_s": 8.0, "loop": true}, "params": [{"id": "valve_cmd", "label": "Valve Opening", "unit": "frac", "value": 0.65, "min": 0.0, "max": 1.0, "step": 0.02, "provenance": "demo_illustrative", "control": "slider"}, {"id": "flow_pct", "label": "Flow Through Seat", "unit": "%", "value": 65.0, "min": 0.0, "max": 100.0, "provenance": "demo_illustrative", "control": "readonly"}], "rules": [{"id": "flow_scale", "kind": "linear_map", "input_param": "valve_cmd", "output_param": "flow_pct", "in_min": 0.0, "in_max": 1.0, "out_min": 0.0, "out_max": 100.0}], "camera": {"position": [0, 0.7, 11.8], "target": [0, 0.4, 0], "fov_deg": 38, "projection": "perspective"}, "cutaway": {"enabled": true, "axis": "z", "offset": 0.2, "invert": false, "cap_fill": true, "cap_color": "#eab308", "cap_hatch": true}, "materials": [{"id": "body_steel", "preset": "steel", "color": "#64748b", "metalness": 0.64, "roughness": 0.36, "opacity": 0.85}, {"id": "bonnet_blue", "preset": "steel", "color": "#334155", "metalness": 0.68, "roughness": 0.34, "opacity": 1.0}, {"id": "trim_gold", "preset": "steel", "color": "#f59e0b", "metalness": 0.8, "roughness": 0.22, "opacity": 1.0}, {"id": "act_green", "preset": "steel", "color": "#10b981", "metalness": 0.45, "roughness": 0.4, "opacity": 1.0}], "imported_assets": [], "nodes": [{"id": "valve_body", "parent_id": null, "name": "Globe Body", "kind": "capsule", "material_id": "body_steel", "position": [0, -0.3, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "clippable": true, "explode_vector": [0, -1.2, 0], "geom": {"radius": 1.25, "length": 2.4}}, {"id": "inlet_flange", "parent_id": null, "name": "Inlet Port", "kind": "cylinder", "material_id": "bonnet_blue", "position": [-3.0, -0.3, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "explode_vector": [-1.8, -0.4, 0], "geom": {"radius": 0.48, "height": 1.6}}, {"id": "outlet_flange", "parent_id": null, "name": "Outlet Port", "kind": "cylinder", "material_id": "bonnet_blue", "position": [3.0, -0.3, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "explode_vector": [1.8, -0.4, 0], "geom": {"radius": 0.48, "height": 1.6}}, {"id": "seat_ring", "parent_id": null, "name": "Seat Ring", "kind": "torus", "material_id": "trim_gold", "position": [0, -0.35, 0], "rotation_deg": [90, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [0, -0.6, 1.4], "geom": {"radius": 0.52, "tube": 0.1}}, {"id": "bonnet_neck", "parent_id": null, "name": "Bonnet Neck", "kind": "cylinder", "material_id": "bonnet_blue", "position": [0, 1.35, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [0, 1.0, 0], "geom": {"radius": 0.55, "height": 1.15}}, {"id": "actuator_dome", "parent_id": null, "name": "Pneumatic Actuator", "kind": "capsule", "material_id": "act_green", "position": [0, 2.85, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "clippable": true, "explode_vector": [0, 2.5, 0], "geom": {"radius": 0.65, "length": 1.4}}, {"id": "spring_return", "parent_id": null, "name": "Return Spring", "kind": "coil", "material_id": "bonnet_blue", "position": [0, 2.2, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [0, 1.7, 0.8], "geom": {"radius": 0.28, "height": 0.85, "turns": 6}, "bindings": {"compress_param": "valve_cmd"}}, {"id": "stem_assembly", "parent_id": null, "name": "Stem & Plug (Parent)", "kind": "group", "position": [0, 0.4, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [0, 1.2, 1.8]}, {"id": "valve_stem", "parent_id": "stem_assembly", "name": "Valve Stem", "kind": "cylinder", "material_id": "trim_gold", "position": [0, 0.85, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.1, "height": 2.4}}, {"id": "valve_plug", "parent_id": "stem_assembly", "name": "Throttling Plug", "kind": "cylinder", "material_id": "trim_gold", "position": [0, -0.32, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.42, "height": 0.55}}], "emitters": [{"id": "inlet_flow", "origin": [-3.4, -0.3, 0], "jitter": [0.06, 0.2, 0.12], "direction": [1, 0, 0], "spread_deg": 12, "speed_min": 2.0, "speed_max": 3.0, "rate_per_s": 60, "life_s": 2.2, "size": 0.08, "phase_id": 0, "color": "#38bdf8", "gravity": [0, 0, 0], "drag": 0.08, "rate_param": "valve_cmd", "speed_param": "valve_cmd"}], "colliders": [{"id": "valve_bounds", "kind": "kill_outside", "center": [0, 0.4, 0], "half_extents": [4.4, 3.6, 2.5], "restitution": 0.0}], "annotations": [{"id": "lbl_act", "kind": "label", "text": "DIAPHRAGM ACTUATOR", "anchor": [0, 3.3, 0], "offset_px": [0, -24]}, {"id": "lbl_plug", "kind": "label", "text": "STEM & PLUG ASSEMBLY", "subtext": "Keyframed stroke", "anchor": [0, -0.3, 0], "offset_px": [-95, 42]}, {"id": "gauge_cv", "kind": "gauge", "text": "FV-401", "unit": "%", "anchor": [2.2, 1.3, 0], "offset_px": [85, -18], "param_id": "flow_pct", "min": 0.0, "max": 100.0, "warn_at": 85.0}], "audio_cues": [{"id": "throttle_hiss", "kind": "noise_hiss", "param_id": "valve_cmd", "min_val": 0.05, "max_val": 1.0, "gain": 0.14, "freq_hz": 1800}], "timeline": {"tracks": [{"id": "tr_stem_stroke", "target": "node.stem_assembly.position", "value_type": "vec3", "keyframes": [{"t": 0.0, "v": [0, 0.05, 0], "ease": "linear"}, {"t": 2.5, "v": [0, 0.72, 0], "ease": "ease_in_out_cubic"}, {"t": 5.5, "v": [0, 0.72, 0], "ease": "linear"}, {"t": 7.6, "v": [0, 0.05, 0], "ease": "ease_in_out_cubic"}]}, {"id": "tr_valve_cmd", "target": "param.valve_cmd", "value_type": "scalar", "keyframes": [{"t": 0.0, "v": 0.1, "ease": "linear"}, {"t": 2.5, "v": 0.95, "ease": "ease_in_out_cubic"}, {"t": 5.5, "v": 0.95, "ease": "linear"}, {"t": 7.6, "v": 0.1, "ease": "ease_in_out_cubic"}]}]}},
+  kod: {"schema_version": "motion-scene-ir-v1", "scene_id": "template_knockout_drum", "title": "Template: Vertical Knockout Drum (Exploded Internals)", "description": "Generic starter template illustrating a vertical gas-liquid knockout drum with cutaway shell section-cap, mist eliminator, sump liquid level, and exploded-assembly vectors.", "provenance": "DEMO_ILLUSTRATIVE_ONLY", "units": {"length": "m", "time": "s"}, "scope_notice": "Illustrative knockout-drum visualization only \u2014 NOT for GPSA/API 521 drum sizing or Souders-Brown qualification.", "solver": {"fixed_dt_s": 0.016, "max_substeps": 4, "particle_capacity": 1200, "rng_seed": 521, "duration_s": 8.0, "loop": true}, "params": [{"id": "feed_rate", "label": "Wet Gas Feed", "unit": "x", "value": 1.0, "min": 0.0, "max": 2.0, "step": 0.05, "provenance": "demo_illustrative", "control": "slider"}, {"id": "sump_level", "label": "Sump Liquid Level", "unit": "frac", "value": 0.34, "min": 0.08, "max": 0.72, "step": 0.01, "provenance": "demo_illustrative", "control": "slider"}, {"id": "drum_pressure", "label": "Drum Pressure", "unit": "bar(g)", "value": 3.8, "min": 0.0, "max": 10.0, "provenance": "demo_illustrative", "control": "readonly"}], "rules": [{"id": "p_wave", "kind": "sine_wave", "output_param": "drum_pressure", "bias": 4.2, "amplitude": 0.8, "frequency_hz": 0.25}], "camera": {"position": [0, 0.2, 13.0], "target": [0, 0.1, 0], "fov_deg": 38, "projection": "perspective"}, "cutaway": {"enabled": true, "axis": "z", "offset": 0.22, "invert": false, "cap_fill": true, "cap_color": "#38bdf8", "cap_hatch": true}, "materials": [{"id": "shell_steel", "preset": "steel", "color": "#94a3b8", "metalness": 0.58, "roughness": 0.36, "opacity": 0.48}, {"id": "pipe_dark", "preset": "steel", "color": "#475569", "metalness": 0.66, "roughness": 0.34, "opacity": 1.0}, {"id": "mesh_pad", "preset": "mesh", "color": "#cbd5e1", "metalness": 0.45, "roughness": 0.6, "opacity": 0.88}, {"id": "condensate", "preset": "fluid", "color": "#0ea5e9", "metalness": 0.08, "roughness": 0.18, "opacity": 0.82}], "imported_assets": [], "nodes": [{"id": "drum_shell", "parent_id": null, "name": "Vertical Shell", "kind": "capsule", "material_id": "shell_steel", "position": [0, 0, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "clippable": true, "explode_vector": [0, 0, -1.6], "geom": {"radius": 1.45, "length": 3.4}}, {"id": "feed_nozzle", "parent_id": null, "name": "Wet Gas Inlet", "kind": "cylinder", "material_id": "pipe_dark", "position": [-2.15, 0.15, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "explode_vector": [-1.8, 0, 0], "geom": {"radius": 0.28, "height": 1.6}}, {"id": "gas_top_nozzle", "parent_id": null, "name": "Dry Gas Outlet", "kind": "cylinder", "material_id": "pipe_dark", "position": [0, 3.55, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [0, 1.8, 0], "geom": {"radius": 0.28, "height": 1.1}}, {"id": "drain_nozzle", "parent_id": null, "name": "Liquid Drain", "kind": "cylinder", "material_id": "pipe_dark", "position": [0, -3.5, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [0, -1.6, 0], "geom": {"radius": 0.22, "height": 1.0}}, {"id": "internals_group", "parent_id": null, "name": "Internals Pack (Parent)", "kind": "group", "position": [0, 0, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [2.8, 0, 0]}, {"id": "inlet_deflector", "parent_id": "internals_group", "name": "Inlet Deflector", "kind": "plate", "material_id": "pipe_dark", "position": [-0.9, 0.15, 0], "rotation_deg": [0, 0, -12], "scale": [1, 1, 1], "visible": true, "explode_vector": [-0.6, 0, 0.6], "geom": {"width": 0.14, "height": 1.2, "depth": 1.4}}, {"id": "mist_pad", "parent_id": "internals_group", "name": "Mist Eliminator Pad", "kind": "mesh_grid", "material_id": "mesh_pad", "position": [0, 1.75, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "explode_vector": [0, 0.9, 0.5], "geom": {"width": 2.4, "height": 0.42, "depth": 2.0}}, {"id": "sump_fluid", "parent_id": null, "name": "Condensate Sump", "kind": "fluid_volume", "material_id": "condensate", "position": [0, -2.5, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"width": 2.4, "max_height": 2.4, "depth": 1.8}, "bindings": {"fill_param": "sump_level"}}], "emitters": [{"id": "mist_up", "origin": [-1.2, 0.25, 0], "jitter": [0.1, 0.12, 0.15], "direction": [0.45, 0.85, 0], "spread_deg": 28, "speed_min": 1.4, "speed_max": 2.4, "rate_per_s": 55, "life_s": 2.4, "size": 0.08, "phase_id": 2, "color": "#cbd5e1", "gravity": [0, 0.4, 0], "drag": 0.12, "rate_param": "feed_rate", "speed_param": "feed_rate"}, {"id": "droplets_down", "origin": [-1.1, 0.1, 0], "jitter": [0.1, 0.15, 0.15], "direction": [0.7, -0.45, 0], "spread_deg": 25, "speed_min": 1.2, "speed_max": 2.1, "rate_per_s": 50, "life_s": 2.0, "size": 0.09, "phase_id": 0, "color": "#0284c7", "gravity": [0, -2.6, 0], "drag": 0.25, "rate_param": "feed_rate", "speed_param": "feed_rate"}], "colliders": [{"id": "deflector_bounce", "kind": "box_bounce", "center": [-0.9, 0.15, 0], "half_extents": [0.12, 0.65, 0.75], "restitution": 0.3}, {"id": "sump_floor", "kind": "floor_plane", "center": [0, -2.3, 0], "half_extents": [2.0, 0.1, 2.0], "restitution": 0.15, "y_floor": -2.3}, {"id": "drum_bounds", "kind": "kill_outside", "center": [0, 0.3, 0], "half_extents": [3.5, 4.4, 2.5], "restitution": 0.0}], "annotations": [{"id": "lbl_feed", "kind": "label", "text": "WET GAS INLET", "anchor": [-2.2, 0.4, 0], "offset_px": [-55, -26]}, {"id": "lbl_pad", "kind": "label", "text": "MIST ELIMINATOR", "anchor": [0.8, 1.85, 0], "offset_px": [85, -16]}, {"id": "lbl_sump", "kind": "label", "text": "LIQUID SUMP", "anchor": [0, -1.8, 0], "offset_px": [95, 10]}, {"id": "gauge_p", "kind": "gauge", "text": "PT-501", "unit": "bar(g)", "anchor": [1.3, 2.6, 0], "offset_px": [95, -20], "param_id": "drum_pressure", "min": 0.0, "max": 10.0, "warn_at": 7.5}], "audio_cues": [], "timeline": {"tracks": [{"id": "tr_explode_demo", "target": "assembly.explode", "value_type": "scalar", "keyframes": [{"t": 0.0, "v": 0.0, "ease": "linear"}, {"t": 2.4, "v": 0.0, "ease": "linear"}, {"t": 4.2, "v": 0.85, "ease": "ease_in_out_cubic"}, {"t": 6.0, "v": 0.85, "ease": "linear"}, {"t": 7.8, "v": 0.0, "ease": "ease_in_out_cubic"}]}]}},
+  actuator: {"schema_version": "motion-scene-ir-v1", "scene_id": "demo_authored_actuator_kf", "title": "Demo: Keyframed Actuator & Moving Valve", "description": "Demonstrates node.<id>.position and node.<id>.rotation_deg keyframe tracks created via interactive Timeline Authoring.", "provenance": "DEMO_ILLUSTRATIVE_ONLY", "units": {"length": "m", "time": "s"}, "scope_notice": "Illustrative mechanism animation only \u2014 not for mechanical design or force rating.", "solver": {"fixed_dt_s": 0.016, "max_substeps": 4, "particle_capacity": 800, "rng_seed": 303, "duration_s": 6.0, "loop": true}, "params": [{"id": "flow_cmd", "label": "Flow Pulse", "unit": "x", "value": 1.0, "min": 0.0, "max": 2.0, "step": 0.05, "provenance": "demo_illustrative", "control": "slider"}], "rules": [], "camera": {"position": [0, 0.6, 11.5], "target": [0, 0, 0], "fov_deg": 38, "projection": "perspective"}, "cutaway": {"enabled": true, "axis": "z", "offset": 0.1, "invert": false}, "materials": [{"id": "body_steel", "preset": "steel", "color": "#94a3b8", "metalness": 0.58, "roughness": 0.36, "opacity": 0.45}, {"id": "plug_amber", "preset": "steel", "color": "#f59e0b", "metalness": 0.62, "roughness": 0.28, "opacity": 1.0}, {"id": "rotor_sky", "preset": "steel", "color": "#38bdf8", "metalness": 0.5, "roughness": 0.3, "opacity": 1.0}], "imported_assets": [], "nodes": [{"id": "valve_body", "parent_id": null, "name": "Valve Housing", "kind": "capsule", "material_id": "body_steel", "position": [0, 0, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "clippable": true, "geom": {"radius": 1.45, "length": 3.8}}, {"id": "plug_gate", "parent_id": null, "name": "Sliding Gate", "kind": "plate", "material_id": "plug_amber", "position": [0, 0.1, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"width": 0.35, "height": 1.6, "depth": 1.8}}, {"id": "vane_rotor", "parent_id": null, "name": "Index Vane", "kind": "box", "material_id": "rotor_sky", "position": [-1.8, 0, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"width": 0.9, "height": 0.22, "depth": 0.8}}], "emitters": [{"id": "flow_stream", "origin": [-3.0, 0, 0], "jitter": [0.05, 0.25, 0.12], "direction": [1, 0, 0], "spread_deg": 14, "speed_min": 2.4, "speed_max": 3.2, "rate_per_s": 65, "life_s": 2.2, "size": 0.085, "phase_id": 0, "color": "#38bdf8", "gravity": [0, 0, 0], "drag": 0.08, "rate_param": "flow_cmd", "speed_param": "flow_cmd"}], "colliders": [{"id": "box_bounds", "kind": "kill_outside", "center": [0, 0, 0], "half_extents": [4.5, 2.5, 2.0], "restitution": 0.0}], "annotations": [{"id": "lbl_gate", "kind": "label", "text": "SLIDING GATE", "subtext": "node.plug_gate.position", "anchor": [0, 1.45, 0], "offset_px": [0, -30]}, {"id": "lbl_vane", "kind": "label", "text": "INDEX VANE", "subtext": "node.vane_rotor.rotation_deg", "anchor": [-1.8, 0.8, 0], "offset_px": [-35, -30]}], "audio_cues": [], "timeline": {"tracks": [{"id": "tr_gate_pos", "target": "node.plug_gate.position", "value_type": "vec3", "keyframes": [{"t": 0.0, "v": [0, -0.35, 0], "ease": "linear"}, {"t": 1.6, "v": [0, 0.95, 0], "ease": "ease_in_out_cubic"}, {"t": 3.5, "v": [0, 0.95, 0], "ease": "linear"}, {"t": 5.2, "v": [0, -0.35, 0], "ease": "spring_damped"}]}, {"id": "tr_vane_rot", "target": "node.vane_rotor.rotation_deg", "value_type": "vec3", "keyframes": [{"t": 0.0, "v": [0, 0, 0], "ease": "linear"}, {"t": 3.0, "v": [0, 0, 180], "ease": "ease_in_out_cubic"}, {"t": 6.0, "v": [0, 0, 360], "ease": "linear"}]}]}},
+  vessel: {"schema_version": "motion-scene-ir-v1", "scene_id": "demo_vessel_relief_cutaway", "title": "Demo: Pressurized Tank + Baffle + Relief Valve", "description": "Illustrative example recreating a multi-layer cutaway process clip purely from generic motion-scene-ir-v1 primitives, rules, gauges, and audio cues.", "provenance": "DEMO_ILLUSTRATIVE_ONLY", "units": {"length": "m", "time": "s"}, "scope_notice": "Illustrative visualization preset only \u2014 NOT for vessel mechanical design, separation sizing, or relief-valve sizing.", "solver": {"fixed_dt_s": 0.016, "max_substeps": 4, "particle_capacity": 1800, "rng_seed": 2026, "duration_s": 12.0, "loop": true}, "params": [{"id": "inlet_rate", "label": "Inlet Flow", "unit": "x", "value": 1.0, "min": 0.0, "max": 2.2, "step": 0.05, "provenance": "demo_illustrative", "control": "slider"}, {"id": "outlet_blocked", "label": "Block Vapor Outlet", "unit": "bool", "value": 0.0, "min": 0.0, "max": 1.0, "step": 1.0, "provenance": "demo_illustrative", "control": "toggle"}, {"id": "gas_out_rate", "label": "Vapor Outlet Flow", "unit": "x", "value": 1.0, "min": 0.0, "max": 2.0, "provenance": "demo_illustrative", "control": "readonly"}, {"id": "pressure", "label": "Vessel Pressure", "unit": "bar(g)", "value": 6.2, "min": 1.0, "max": 12.0, "provenance": "demo_illustrative", "control": "readonly"}, {"id": "relief_lift", "label": "Relief Lift", "unit": "frac", "value": 0.0, "min": 0.0, "max": 1.0, "provenance": "demo_illustrative", "control": "readonly"}, {"id": "relief_state", "label": "Relief State", "unit": "enum", "value": 0.0, "min": 0.0, "max": 3.0, "provenance": "demo_illustrative", "control": "readonly"}, {"id": "layer_a_level", "label": "Heavy Layer", "unit": "frac", "value": 0.28, "min": 0.08, "max": 0.45, "step": 0.01, "provenance": "demo_illustrative", "control": "slider"}, {"id": "layer_b_level", "label": "Upper Liquid", "unit": "frac", "value": 0.5, "min": 0.3, "max": 0.72, "step": 0.01, "provenance": "demo_illustrative", "control": "slider"}, {"id": "chamber_level", "label": "Overflow Chamber", "unit": "frac", "value": 0.32, "min": 0.05, "max": 0.65, "step": 0.01, "provenance": "demo_illustrative", "control": "slider"}], "rules": [{"id": "map_outlet", "kind": "linear_map", "input_param": "outlet_blocked", "output_param": "gas_out_rate", "in_min": 0.0, "in_max": 1.0, "out_min": 1.0, "out_max": 0.0}, {"id": "pressure_bal", "kind": "integrator_balance", "inlet_param": "inlet_rate", "outlet_param": "gas_out_rate", "relief_param": "relief_lift", "output_param": "pressure", "gain": 2.2}, {"id": "relief_hyst", "kind": "threshold_hysteresis", "input_param": "pressure", "output_param": "relief_lift", "state_param": "relief_state", "set_high": 9.5, "reset_low": 8.4, "open_time_s": 0.25, "close_time_s": 0.45}], "camera": {"position": [0, 0.9, 13.8], "target": [0, 0.2, 0], "fov_deg": 38, "projection": "perspective"}, "cutaway": {"enabled": true, "axis": "z", "offset": 0.15, "invert": false}, "materials": [{"id": "shell_steel", "preset": "steel", "color": "#cbd5e1", "metalness": 0.55, "roughness": 0.38, "opacity": 0.4}, {"id": "internal_dark", "preset": "steel", "color": "#334155", "metalness": 0.72, "roughness": 0.32, "opacity": 1.0}, {"id": "pipe_metal", "preset": "steel", "color": "#64748b", "metalness": 0.65, "roughness": 0.34, "opacity": 1.0}, {"id": "demister_mesh", "preset": "mesh", "color": "#475569", "metalness": 0.45, "roughness": 0.65, "opacity": 0.85}, {"id": "heavy_liq", "preset": "fluid", "color": "#2563eb", "metalness": 0.08, "roughness": 0.18, "opacity": 0.8}, {"id": "light_liq", "preset": "fluid", "color": "#c28e46", "metalness": 0.08, "roughness": 0.22, "opacity": 0.82}, {"id": "lamp_off", "preset": "emissive", "color": "#dc2626", "emissive": "#dc2626", "metalness": 0.2, "roughness": 0.3, "opacity": 1.0}], "nodes": [{"id": "vessel_shell", "parent_id": null, "name": "Vessel Shell", "kind": "capsule", "material_id": "shell_steel", "position": [0, 0, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "clippable": true, "geom": {"radius": 1.75, "length": 5.4}}, {"id": "inlet_pipe", "parent_id": null, "name": "Inlet Pipe", "kind": "cylinder", "material_id": "pipe_metal", "position": [-4.4, 0.25, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.28, "height": 2.1}}, {"id": "baffle_plate", "parent_id": null, "name": "Diverter Baffle", "kind": "plate", "material_id": "internal_dark", "position": [-2.85, 0.15, 0], "rotation_deg": [0, 0, -10], "scale": [1, 1, 1], "visible": true, "geom": {"width": 0.14, "height": 1.8, "depth": 2.1}}, {"id": "weir_plate", "parent_id": null, "name": "Weir Plate", "kind": "plate", "material_id": "internal_dark", "position": [1.85, -0.55, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"width": 0.12, "height": 2.0, "depth": 2.4}}, {"id": "demister", "parent_id": null, "name": "Mist Extractor", "kind": "mesh_grid", "material_id": "demister_mesh", "position": [3.05, 0.95, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"width": 0.55, "height": 1.1, "depth": 1.9}}, {"id": "gas_outlet", "parent_id": null, "name": "Vapor Outlet", "kind": "cylinder", "material_id": "pipe_metal", "position": [4.55, 0.78, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.24, "height": 1.8}}, {"id": "heavy_outlet", "parent_id": null, "name": "Lower Outlet", "kind": "cylinder", "material_id": "pipe_metal", "position": [-1.8, -2.2, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.22, "height": 1.05}}, {"id": "light_outlet", "parent_id": null, "name": "Chamber Outlet", "kind": "cylinder", "material_id": "pipe_metal", "position": [2.7, -2.2, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.22, "height": 1.05}}, {"id": "relief_nozzle", "parent_id": null, "name": "Relief Valve Body", "kind": "cylinder", "material_id": "pipe_metal", "position": [0.9, 2.05, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.22, "height": 0.72}}, {"id": "relief_spring", "parent_id": null, "name": "Relief Spring", "kind": "coil", "material_id": "internal_dark", "position": [0.9, 2.68, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.2, "height": 0.65, "turns": 5}, "bindings": {"compress_param": "relief_lift"}}, {"id": "alarm_lamp", "parent_id": null, "name": "Status Lamp", "kind": "box", "material_id": "lamp_off", "position": [1.55, 2.55, 0], "rotation_deg": [0, 0, 0], "scale": [0.22, 0.22, 0.22], "visible": true, "bindings": {"emissive_param": "relief_lift"}}, {"id": "fluid_upper", "parent_id": null, "name": "Upper Liquid Zone", "kind": "fluid_volume", "material_id": "light_liq", "position": [-0.85, -1.62, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"width": 5.3, "max_height": 3.0, "depth": 2.1}, "bindings": {"fill_param": "layer_b_level"}}, {"id": "fluid_heavy", "parent_id": null, "name": "Heavy Liquid Zone", "kind": "fluid_volume", "material_id": "heavy_liq", "position": [-0.85, -1.64, 0.04], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"width": 5.3, "max_height": 3.0, "depth": 2.15}, "bindings": {"fill_param": "layer_a_level"}}, {"id": "fluid_chamber", "parent_id": null, "name": "Overflow Chamber Fluid", "kind": "fluid_volume", "material_id": "light_liq", "position": [2.85, -1.6, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"width": 1.85, "max_height": 2.6, "depth": 1.9}, "bindings": {"fill_param": "chamber_level"}}], "emitters": [{"id": "inlet_heavy", "origin": [-3.65, 0.25, 0], "jitter": [0.08, 0.14, 0.18], "direction": [1, -0.1, 0], "spread_deg": 24, "speed_min": 2.2, "speed_max": 3.4, "rate_per_s": 55, "life_s": 2.2, "size": 0.09, "phase_id": 0, "color": "#2563eb", "gravity": [0, -2.1, 0], "drag": 0.35, "rate_param": "inlet_rate", "speed_param": "inlet_rate"}, {"id": "inlet_light", "origin": [-3.65, 0.32, 0], "jitter": [0.08, 0.14, 0.18], "direction": [1, 0.05, 0], "spread_deg": 28, "speed_min": 2.0, "speed_max": 3.0, "rate_per_s": 55, "life_s": 2.4, "size": 0.09, "phase_id": 1, "color": "#d97706", "gravity": [0, -1.0, 0], "drag": 0.38, "rate_param": "inlet_rate", "speed_param": "inlet_rate"}, {"id": "weir_spill", "origin": [1.92, -0.1, 0], "jitter": [0.05, 0.05, 0.45], "direction": [0.75, -0.6, 0], "spread_deg": 18, "speed_min": 0.8, "speed_max": 1.4, "rate_per_s": 40, "life_s": 0.9, "size": 0.085, "phase_id": 1, "color": "#c28e46", "gravity": [0, -3.5, 0], "drag": 0.2}, {"id": "vapor_mist", "origin": [2.2, 0.9, 0], "jitter": [0.3, 0.3, 0.3], "direction": [1, 0.04, 0], "spread_deg": 15, "speed_min": 1.4, "speed_max": 2.1, "rate_per_s": 28, "life_s": 1.6, "size": 0.075, "phase_id": 2, "color": "#cbd5e1", "gravity": [0, 0.25, 0], "drag": 0.15, "rate_param": "gas_out_rate"}, {"id": "vent_plume", "origin": [1.15, 2.38, 0], "jitter": [0.05, 0.05, 0.08], "direction": [0.85, 0.72, 0], "spread_deg": 24, "speed_min": 3.5, "speed_max": 5.5, "rate_per_s": 110, "life_s": 0.95, "size": 0.22, "phase_id": 4, "color": "#e2e8f0", "gravity": [0, 1.5, 0], "drag": 0.85, "rate_param": "relief_lift", "speed_param": "relief_lift"}], "colliders": [{"id": "baffle_col", "kind": "box_bounce", "center": [-2.85, 0.15, 0], "half_extents": [0.16, 0.95, 1.15], "restitution": 0.32}, {"id": "shell_floor", "kind": "floor_plane", "center": [0, -1.55, 0], "half_extents": [4.5, 0.1, 2.0], "restitution": 0.18, "y_floor": -1.55}, {"id": "outer_bounds", "kind": "kill_outside", "center": [0.4, 0.8, 0], "half_extents": [6.0, 4.6, 2.6], "restitution": 0.0}], "annotations": [{"id": "lbl_inlet", "kind": "label", "text": "TURBULENT INLET", "subtext": "Multi-phase stream", "anchor": [-4.4, 0.55, 0], "offset_px": [-32, -32]}, {"id": "lbl_baffle", "kind": "label", "text": "INLET BAFFLE", "anchor": [-2.85, -0.85, 0], "offset_px": [-18, 34]}, {"id": "lbl_weir", "kind": "label", "text": "WEIR", "anchor": [1.85, 0.5, 0], "offset_px": [-20, -24]}, {"id": "lbl_chamber", "kind": "label", "text": "OIL CHAMBER", "anchor": [2.85, -1.0, 0], "offset_px": [10, 0]}, {"id": "lbl_demister", "kind": "label", "text": "MIST EXTRACTOR", "anchor": [3.05, 1.55, 0], "offset_px": [25, -28]}, {"id": "lbl_gas", "kind": "label", "text": "VAPOR OUTLET", "anchor": [4.8, 0.8, 0], "offset_px": [26, -10]}, {"id": "lbl_psv", "kind": "label", "text": "RELIEF VALVE", "subtext": "Hysteresis rule", "anchor": [0.9, 2.95, 0], "offset_px": [-75, -26]}, {"id": "badge_psv", "kind": "badge", "text": "RELIEF ACTIVATED", "anchor": [1.55, 2.55, 0], "offset_px": [72, 16], "show_when_param": "relief_lift", "show_threshold": 0.05, "color": "#dc2626"}, {"id": "gauge_p", "kind": "gauge", "text": "PT-101", "unit": "bar(g)", "anchor": [1.55, 2.55, 0], "offset_px": [110, -45], "param_id": "pressure", "min": 1.0, "max": 12.0, "warn_at": 9.5}, {"id": "link_lt", "kind": "pid_link", "text": "LT", "anchor": [-0.85, 1.75, 0], "anchor_end": [-1.8, 2.55, 0]}, {"id": "link_pc", "kind": "pid_link", "text": "PC", "anchor": [-0.1, 2.55, 0], "anchor_end": [0.9, 2.1, 0]}], "audio_cues": [{"id": "flow_rumble", "kind": "noise_rumble", "param_id": "inlet_rate", "min_val": 0.0, "max_val": 2.2, "gain": 0.14, "freq_hz": 180}, {"id": "relief_hiss", "kind": "noise_hiss", "param_id": "relief_lift", "min_val": 0.02, "max_val": 1.0, "gain": 0.25, "freq_hz": 2400}, {"id": "relief_alarm", "kind": "tone_alarm", "param_id": "relief_lift", "min_val": 0.1, "max_val": 1.0, "gain": 0.18, "freq_hz": 880}], "timeline": {"tracks": [{"id": "cam_pos_tour", "target": "camera.position", "value_type": "vec3", "keyframes": [{"t": 0.0, "v": [-3.0, 0.25, 7.6], "ease": "linear"}, {"t": 2.4, "v": [1.8, 0.2, 8.2], "ease": "ease_in_out_cubic"}, {"t": 5.0, "v": [1.4, 2.2, 7.6], "ease": "ease_in_out_cubic"}, {"t": 7.6, "v": [0.0, 0.85, 13.8], "ease": "ease_in_out_cubic"}, {"t": 11.8, "v": [-2.8, 0.3, 8.0], "ease": "ease_in_out_cubic"}]}, {"id": "cam_tgt_tour", "target": "camera.target", "value_type": "vec3", "keyframes": [{"t": 0.0, "v": [-2.6, 0.0, 0.0], "ease": "linear"}, {"t": 2.4, "v": [1.8, -0.2, 0.0], "ease": "ease_in_out_cubic"}, {"t": 5.0, "v": [1.2, 2.2, 0.0], "ease": "ease_in_out_cubic"}, {"t": 7.6, "v": [0.0, 0.2, 0.0], "ease": "ease_in_out_cubic"}, {"t": 11.8, "v": [-2.4, 0.0, 0.0], "ease": "ease_in_out_cubic"}]}, {"id": "block_event", "target": "param.outlet_blocked", "value_type": "scalar", "keyframes": [{"t": 0.0, "v": 0.0, "ease": "step"}, {"t": 3.4, "v": 1.0, "ease": "step"}, {"t": 6.9, "v": 0.0, "ease": "step"}]}]}},
+  hx: {"schema_version": "motion-scene-ir-v1", "scene_id": "demo_shell_tube_hx", "title": "Demo: Shell-and-Tube Heat Exchanger", "description": "Second distinct equipment animation built purely in motion-scene-ir-v1 JSON with zero engine code changes.", "provenance": "DEMO_ILLUSTRATIVE_ONLY", "units": {"length": "m", "time": "s"}, "scope_notice": "Illustrative thermal visualization only \u2014 NOT for heat-transfer rating or mechanical exchanger design.", "solver": {"fixed_dt_s": 0.016, "max_substeps": 4, "particle_capacity": 1200, "rng_seed": 77, "duration_s": 8.0, "loop": true}, "params": [{"id": "shell_flow", "label": "Shell-Side Flow", "unit": "x", "value": 1.0, "min": 0.0, "max": 2.0, "step": 0.05, "provenance": "demo_illustrative", "control": "slider"}, {"id": "tube_flow", "label": "Tube-Side Flow", "unit": "x", "value": 1.2, "min": 0.0, "max": 2.0, "step": 0.05, "provenance": "demo_illustrative", "control": "slider"}, {"id": "outlet_temp", "label": "Shell Outlet Temp", "unit": "\u00b0C", "value": 64.0, "min": 20.0, "max": 120.0, "provenance": "demo_illustrative", "control": "readonly"}], "rules": [{"id": "temp_wave", "kind": "sine_wave", "output_param": "outlet_temp", "bias": 68.0, "amplitude": 14.0, "frequency_hz": 0.25}], "camera": {"position": [0, 0.7, 12.2], "target": [0, 0, 0], "fov_deg": 38, "projection": "perspective"}, "cutaway": {"enabled": true, "axis": "z", "offset": 0.05, "invert": false}, "materials": [{"id": "shell", "preset": "steel", "color": "#94a3b8", "metalness": 0.6, "roughness": 0.4, "opacity": 0.38}, {"id": "tubes", "preset": "steel", "color": "#d97706", "metalness": 0.78, "roughness": 0.25, "opacity": 1.0}, {"id": "baffle", "preset": "steel", "color": "#334155", "metalness": 0.7, "roughness": 0.35, "opacity": 1.0}, {"id": "cool_water", "preset": "fluid", "color": "#0284c7", "metalness": 0.05, "roughness": 0.2, "opacity": 0.5}], "nodes": [{"id": "hx_shell", "parent_id": null, "name": "Shell", "kind": "capsule", "material_id": "shell", "position": [0, 0, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "clippable": true, "geom": {"radius": 1.4, "length": 5.8}}, {"id": "tube_1", "parent_id": null, "name": "Hot Tube Top", "kind": "cylinder", "material_id": "tubes", "position": [0, 0.55, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.14, "height": 7.2}}, {"id": "tube_2", "parent_id": null, "name": "Hot Tube Mid", "kind": "cylinder", "material_id": "tubes", "position": [0, 0.0, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.14, "height": 7.2}}, {"id": "tube_3", "parent_id": null, "name": "Hot Tube Low", "kind": "cylinder", "material_id": "tubes", "position": [0, -0.55, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.14, "height": 7.2}}, {"id": "baf_1", "parent_id": null, "name": "Baffle 1", "kind": "plate", "material_id": "baffle", "position": [-1.5, -0.25, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"width": 0.12, "height": 2.0, "depth": 2.0}}, {"id": "baf_2", "parent_id": null, "name": "Baffle 2", "kind": "plate", "material_id": "baffle", "position": [0.0, 0.25, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"width": 0.12, "height": 2.0, "depth": 2.0}}, {"id": "baf_3", "parent_id": null, "name": "Baffle 3", "kind": "plate", "material_id": "baffle", "position": [1.5, -0.25, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"width": 0.12, "height": 2.0, "depth": 2.0}}, {"id": "shell_in", "parent_id": null, "name": "Shell Inlet", "kind": "cylinder", "material_id": "baffle", "position": [-2.3, 1.75, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.26, "height": 0.9}}, {"id": "shell_out", "parent_id": null, "name": "Shell Outlet", "kind": "cylinder", "material_id": "baffle", "position": [2.3, -1.75, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "geom": {"radius": 0.26, "height": 0.9}}], "emitters": [{"id": "hot_tube_stream", "origin": [-3.6, 0.0, 0], "jitter": [0.05, 0.56, 0.05], "direction": [1, 0, 0], "spread_deg": 4, "speed_min": 2.6, "speed_max": 3.2, "rate_per_s": 55, "life_s": 2.4, "size": 0.09, "phase_id": 1, "color": "#ef4444", "gravity": [0, 0, 0], "drag": 0.0, "rate_param": "tube_flow", "speed_param": "tube_flow"}, {"id": "shell_cool_stream", "origin": [-2.3, 1.5, 0], "jitter": [0.1, 0.05, 0.2], "direction": [0.65, -0.75, 0], "spread_deg": 24, "speed_min": 1.6, "speed_max": 2.3, "rate_per_s": 55, "life_s": 3.2, "size": 0.085, "phase_id": 0, "color": "#38bdf8", "gravity": [0, -0.25, 0], "drag": 0.12, "rate_param": "shell_flow", "speed_param": "shell_flow"}], "colliders": [{"id": "hx_box", "kind": "kill_outside", "center": [0, 0, 0], "half_extents": [4.3, 2.3, 2.0], "restitution": 0.0}], "annotations": [{"id": "lbl_hot_in", "kind": "label", "text": "HOT TUBE INLET", "anchor": [-3.6, 0.55, 0], "offset_px": [-36, -34]}, {"id": "lbl_shell_in", "kind": "label", "text": "SHELL INLET", "anchor": [-2.3, 2.05, 0], "offset_px": [-10, -28]}, {"id": "lbl_baffles", "kind": "label", "text": "SEGMENTAL BAFFLES", "anchor": [0, -1.2, 0], "offset_px": [0, 32]}, {"id": "gauge_temp", "kind": "gauge", "text": "TT-201", "unit": "\u00b0C", "anchor": [2.3, -1.8, 0], "offset_px": [100, -10], "param_id": "outlet_temp", "min": 20.0, "max": 120.0, "warn_at": 80.0}], "audio_cues": [], "timeline": {"tracks": []}},
+  blank: {"schema_version": "motion-scene-ir-v1", "scene_id": "blank_starter", "title": "Blank Starter Template (Generic Housing)", "description": "Minimal starting point for authoring any 3D/2.5D engineering cutaway animation.", "provenance": "DEMO_ILLUSTRATIVE_ONLY", "units": {"length": "m", "time": "s"}, "scope_notice": "Generic starter animation template \u2014 replace geometry, parameters, and tags with your own authored inputs.", "solver": {"fixed_dt_s": 0.016, "max_substeps": 4, "particle_capacity": 600, "rng_seed": 101, "duration_s": 8.0, "loop": true}, "params": [{"id": "flow_rate", "label": "Flow Rate", "unit": "u/s", "value": 1.0, "min": 0.0, "max": 2.5, "step": 0.05, "provenance": "demo_illustrative", "control": "slider"}, {"id": "level_frac", "label": "Fill Level", "unit": "frac", "value": 0.45, "min": 0.05, "max": 0.9, "step": 0.01, "provenance": "demo_illustrative", "control": "slider"}], "rules": [], "camera": {"position": [0, 0.8, 12.5], "target": [0, 0, 0], "fov_deg": 38, "projection": "perspective"}, "cutaway": {"enabled": true, "axis": "z", "offset": 0.05, "invert": false}, "materials": [{"id": "shell_steel", "preset": "steel", "color": "#94a3b8", "metalness": 0.55, "roughness": 0.42, "opacity": 0.48}, {"id": "pipe_dark", "preset": "steel", "color": "#475569", "metalness": 0.65, "roughness": 0.35, "opacity": 1.0}, {"id": "fluid_blue", "preset": "fluid", "color": "#38bdf8", "metalness": 0.1, "roughness": 0.2, "opacity": 0.78}], "nodes": [{"id": "housing", "parent_id": null, "name": "Main Housing", "kind": "capsule", "material_id": "shell_steel", "position": [0, 0, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "clippable": true, "geom": {"radius": 1.6, "length": 4.2}}, {"id": "inlet_pipe", "parent_id": null, "name": "Inlet Port", "kind": "cylinder", "material_id": "pipe_dark", "position": [-3.6, 0.3, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "clippable": false, "geom": {"radius": 0.28, "height": 1.8}}, {"id": "outlet_pipe", "parent_id": null, "name": "Outlet Port", "kind": "cylinder", "material_id": "pipe_dark", "position": [3.6, -0.3, 0], "rotation_deg": [0, 0, 90], "scale": [1, 1, 1], "visible": true, "clippable": false, "geom": {"radius": 0.28, "height": 1.8}}, {"id": "fluid_body", "parent_id": null, "name": "Internal Fluid", "kind": "fluid_volume", "material_id": "fluid_blue", "position": [0, -1.45, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "visible": true, "clippable": false, "geom": {"width": 5.2, "max_height": 2.9, "depth": 2.2}, "bindings": {"fill_param": "level_frac"}}], "emitters": [{"id": "inlet_stream", "origin": [-3.3, 0.3, 0], "jitter": [0.05, 0.14, 0.1], "direction": [1, -0.08, 0], "spread_deg": 18, "speed_min": 2.0, "speed_max": 3.2, "rate_per_s": 55, "life_s": 2.1, "size": 0.085, "phase_id": 0, "color": "#0ea5e9", "gravity": [0, -1.4, 0], "drag": 0.25, "rate_param": "flow_rate", "speed_param": "flow_rate"}], "colliders": [{"id": "vessel_floor", "kind": "floor_plane", "center": [0, -1.35, 0], "half_extents": [4, 0.1, 2], "restitution": 0.25, "y_floor": -1.35}, {"id": "bounds", "kind": "kill_outside", "center": [0, 0, 0], "half_extents": [5.5, 3.0, 2.5], "restitution": 0.0}], "annotations": [{"id": "lbl_inlet", "kind": "label", "text": "INLET PORT", "subtext": "Editable IR anchor", "anchor": [-3.6, 0.65, 0], "offset_px": [-30, -34]}, {"id": "lbl_body", "kind": "label", "text": "GENERIC HOUSING", "subtext": "Replace via JSON", "anchor": [0, 1.65, 0], "offset_px": [0, -32]}, {"id": "lbl_outlet", "kind": "label", "text": "OUTLET PORT", "anchor": [3.6, -0.7, 0], "offset_px": [25, 30]}], "audio_cues": [], "timeline": {"tracks": []}}
+};
+const SAMPLE_UXML_B64 = { name: 'wt01_multi_entity_sample.uxml', b64: 'PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPFVYTUwgc2NoZW1hVmVyc2lvbj0idXhtbC10b3BvbG9neS12MSIgcHJvZmlsZT0iVVhNTC1UT1BPTE9HWS1GVUxMIj4KICA8SGVhZGVyIGRhdGE9InsmcXVvdDtwcm9qZWN0SWQmcXVvdDs6ICZxdW90O0RFTU8mcXVvdDssICZxdW90O21vZGVsSWQmcXVvdDs6ICZxdW90O1dUMDEtU0FNUExFJnF1b3Q7fSIgLz4KICA8VW5pdHMgZGF0YT0ieyZxdW90O2Nvb3JkaW5hdGVzJnF1b3Q7OiAmcXVvdDtNTSZxdW90OywgJnF1b3Q7Ym9yZSZxdW90OzogJnF1b3Q7TU0mcXVvdDssICZxdW90O2xlbmd0aCZxdW90OzogJnF1b3Q7TU0mcXVvdDt9IiAvPgogIDxBZGFwdGVyIGRhdGE9InsmcXVvdDtuYW1lJnF1b3Q7OiAmcXVvdDtzYW1wbGUmcXVvdDssICZxdW90O3ZlcnNpb24mcXVvdDs6ICZxdW90OzAuOS4wJnF1b3Q7fSIgLz4KICA8U291cmNlcz4KICAgIDxJdGVtIGRhdGE9InsmcXVvdDtpZCZxdW90OzogJnF1b3Q7UzEmcXVvdDssICZxdW90O2Zvcm1hdCZxdW90OzogJnF1b3Q7VVhNTCZxdW90OywgJnF1b3Q7bmFtZSZxdW90OzogJnF1b3Q7d3QwMV9tdWx0aV9lbnRpdHlfc2FtcGxlLnV4bWwmcXVvdDt9IiAvPgogIDwvU291cmNlcz4KICA8TWFwcGluZ3MgLz4KICA8UGlwZWxpbmVzPgogICAgPEl0ZW0gZGF0YT0ieyZxdW90O2lkJnF1b3Q7OiAmcXVvdDtMMSZxdW90OywgJnF1b3Q7cGlwZWxpbmVSZWYmcXVvdDs6ICZxdW90OzIwMC1XVDAxLUEmcXVvdDt9IiAvPgogIDwvUGlwZWxpbmVzPgogIDxDb21wb25lbnRzPgogICAgPEl0ZW0gZGF0YT0ieyZxdW90O2lkJnF1b3Q7OiAmcXVvdDtWLTAxJnF1b3Q7LCAmcXVvdDt0eXBlJnF1b3Q7OiAmcXVvdDtWRVNTRUxfSE9SSVpPTlRBTCZxdW90OywgJnF1b3Q7bm9ybWFsaXplZFR5cGUmcXVvdDs6ICZxdW90O1ZFU1NFTF9IT1JJWk9OVEFMJnF1b3Q7LCAmcXVvdDtwaXBlbGluZVJlZiZxdW90OzogJnF1b3Q7Vi0wMSZxdW90OywgJnF1b3Q7bmFtZSZxdW90OzogJnF1b3Q7Vi0wMSBEcnVtJnF1b3Q7LCAmcXVvdDtib3JlJnF1b3Q7OiAxODAwLCAmcXVvdDtkZXJpdmVkJnF1b3Q7OiB7JnF1b3Q7ZW5naW5lZXJpbmdHZW9tZXRyeSZxdW90OzogeyZxdW90O29kTW0mcXVvdDs6IDE4MDAsICZxdW90O2xlbmd0aE1tJnF1b3Q7OiAzMjAwfX0sICZxdW90O2FuY2hvcklkcyZxdW90OzogWyZxdW90O0FfVjEmcXVvdDssICZxdW90O0FfVjImcXVvdDssICZxdW90O0FfVlAmcXVvdDtdfSIgLz4KICAgIDxJdGVtIGRhdGE9InsmcXVvdDtpZCZxdW90OzogJnF1b3Q7UElQRS0wMSZxdW90OywgJnF1b3Q7dHlwZSZxdW90OzogJnF1b3Q7UElQRSZxdW90OywgJnF1b3Q7bm9ybWFsaXplZFR5cGUmcXVvdDs6ICZxdW90O1BJUEUmcXVvdDssICZxdW90O3BpcGVsaW5lUmVmJnF1b3Q7OiAmcXVvdDsyMDAtV1QwMS1BJnF1b3Q7LCAmcXVvdDtuYW1lJnF1b3Q7OiAmcXVvdDtIZWFkZXIgUnVuIDEmcXVvdDssICZxdW90O2JvcmUmcXVvdDs6IDIxOS4xLCAmcXVvdDtkZXJpdmVkJnF1b3Q7OiB7JnF1b3Q7ZW5naW5lZXJpbmdHZW9tZXRyeSZxdW90OzogeyZxdW90O29kTW0mcXVvdDs6IDIxOS4xfX0sICZxdW90O2FuY2hvcklkcyZxdW90OzogWyZxdW90O0FfUDFfMSZxdW90OywgJnF1b3Q7QV9QMV8yJnF1b3Q7XX0iIC8+CiAgICA8SXRlbSBkYXRhPSJ7JnF1b3Q7aWQmcXVvdDs6ICZxdW90O1ZBTFYtMDEmcXVvdDssICZxdW90O3R5cGUmcXVvdDs6ICZxdW90O1ZBTFZFJnF1b3Q7LCAmcXVvdDtub3JtYWxpemVkVHlwZSZxdW90OzogJnF1b3Q7VkFMVkUmcXVvdDssICZxdW90O3BpcGVsaW5lUmVmJnF1b3Q7OiAmcXVvdDsyMDAtV1QwMS1BJnF1b3Q7LCAmcXVvdDtuYW1lJnF1b3Q7OiAmcXVvdDtYVi0wMSBWYWx2ZSZxdW90OywgJnF1b3Q7Ym9yZSZxdW90OzogMjE5LjEsICZxdW90O2Rlcml2ZWQmcXVvdDs6IHsmcXVvdDtlbmdpbmVlcmluZ0dlb21ldHJ5JnF1b3Q7OiB7JnF1b3Q7b2RNbSZxdW90OzogMjE5LjF9fSwgJnF1b3Q7YW5jaG9ySWRzJnF1b3Q7OiBbJnF1b3Q7QV9WTF8xJnF1b3Q7LCAmcXVvdDtBX1ZMXzImcXVvdDtdfSIgLz4KICAgIDxJdGVtIGRhdGE9InsmcXVvdDtpZCZxdW90OzogJnF1b3Q7UkVELTAxJnF1b3Q7LCAmcXVvdDt0eXBlJnF1b3Q7OiAmcXVvdDtSRURVQ0VSLUVDQ0VOVFJJQyZxdW90OywgJnF1b3Q7bm9ybWFsaXplZFR5cGUmcXVvdDs6ICZxdW90O1JFRFVDRVItRUNDRU5UUklDJnF1b3Q7LCAmcXVvdDtwaXBlbGluZVJlZiZxdW90OzogJnF1b3Q7MjAwLVdUMDEtQSZxdW90OywgJnF1b3Q7bmFtZSZxdW90OzogJnF1b3Q7OHg2IEVjY2VudHJpYyBSZWR1Y2VyJnF1b3Q7LCAmcXVvdDtib3JlJnF1b3Q7OiAyMTkuMSwgJnF1b3Q7ZGVyaXZlZCZxdW90OzogeyZxdW90O2VuZ2luZWVyaW5nR2VvbWV0cnkmcXVvdDs6IHsmcXVvdDtvZE1tJnF1b3Q7OiAyMTkuMSwgJnF1b3Q7cmVkdWNlclNtYWxsT2RNbSZxdW90OzogMTY4LjN9fSwgJnF1b3Q7YW5jaG9ySWRzJnF1b3Q7OiBbJnF1b3Q7QV9SMSZxdW90OywgJnF1b3Q7QV9SMiZxdW90O119IiAvPgogICAgPEl0ZW0gZGF0YT0ieyZxdW90O2lkJnF1b3Q7OiAmcXVvdDtFTEItMDEmcXVvdDssICZxdW90O3R5cGUmcXVvdDs6ICZxdW90O0VMQk9XJnF1b3Q7LCAmcXVvdDtub3JtYWxpemVkVHlwZSZxdW90OzogJnF1b3Q7RUxCT1cmcXVvdDssICZxdW90O3BpcGVsaW5lUmVmJnF1b3Q7OiAmcXVvdDsyMDAtV1QwMS1BJnF1b3Q7LCAmcXVvdDtuYW1lJnF1b3Q7OiAmcXVvdDs2aW4gRWxib3cmcXVvdDssICZxdW90O2JvcmUmcXVvdDs6IDE2OC4zLCAmcXVvdDtkZXJpdmVkJnF1b3Q7OiB7JnF1b3Q7ZW5naW5lZXJpbmdHZW9tZXRyeSZxdW90OzogeyZxdW90O29kTW0mcXVvdDs6IDE2OC4zfX0sICZxdW90O2FuY2hvcklkcyZxdW90OzogWyZxdW90O0FfRTEmcXVvdDssICZxdW90O0FfRUNQJnF1b3Q7LCAmcXVvdDtBX0UyJnF1b3Q7XX0iIC8+CiAgICA8SXRlbSBkYXRhPSJ7JnF1b3Q7aWQmcXVvdDs6ICZxdW90O1NVUC0wMSZxdW90OywgJnF1b3Q7dHlwZSZxdW90OzogJnF1b3Q7U1VQUE9SVCZxdW90OywgJnF1b3Q7bm9ybWFsaXplZFR5cGUmcXVvdDs6ICZxdW90O1NVUFBPUlQmcXVvdDssICZxdW90O3BpcGVsaW5lUmVmJnF1b3Q7OiAmcXVvdDsyMDAtV1QwMS1BJnF1b3Q7LCAmcXVvdDtuYW1lJnF1b3Q7OiAmcXVvdDtTLTA1IFJFU1QrR1VJREUmcXVvdDssICZxdW90O2JvcmUmcXVvdDs6IDIxOS4xLCAmcXVvdDtkZXJpdmVkJnF1b3Q7OiB7JnF1b3Q7ZW5naW5lZXJpbmdHZW9tZXRyeSZxdW90OzogeyZxdW90O29kTW0mcXVvdDs6IDIxOS4xfX0sICZxdW90O2FuY2hvcklkcyZxdW90OzogWyZxdW90O0FfUzEmcXVvdDtdLCAmcXVvdDtzdXBwb3J0SWQmcXVvdDs6ICZxdW90O1NVUC0wMSZxdW90O30iIC8+CiAgICA8SXRlbSBkYXRhPSJ7JnF1b3Q7aWQmcXVvdDs6ICZxdW90O1NQRUMtOTkmcXVvdDssICZxdW90O3R5cGUmcXVvdDs6ICZxdW90O0VYUEFOU0lPTl9CRUxMT1dTX0NVU1RPTSZxdW90OywgJnF1b3Q7bm9ybWFsaXplZFR5cGUmcXVvdDs6ICZxdW90O1VOS05PV04mcXVvdDssICZxdW90O3BpcGVsaW5lUmVmJnF1b3Q7OiAmcXVvdDsyMDAtV1QwMS1BJnF1b3Q7LCAmcXVvdDtuYW1lJnF1b3Q7OiAmcXVvdDtDdXN0b20gRGV2aWNlJnF1b3Q7LCAmcXVvdDthbmNob3JJZHMmcXVvdDs6IFsmcXVvdDtBX1VOSyZxdW90O119IiAvPgogIDwvQ29tcG9uZW50cz4KICA8QW5jaG9ycz4KICAgIDxJdGVtIGRhdGE9InsmcXVvdDtpZCZxdW90OzogJnF1b3Q7QV9WMSZxdW90OywgJnF1b3Q7Y29tcG9uZW50SWQmcXVvdDs6ICZxdW90O1YtMDEmcXVvdDssICZxdW90O3JvbGUmcXVvdDs6ICZxdW90O0VQMSZxdW90OywgJnF1b3Q7cG9pbnQmcXVvdDs6IHsmcXVvdDt4JnF1b3Q7OiA5NjQwMC4wLCAmcXVvdDt5JnF1b3Q7OiAyNTAwMC4wLCAmcXVvdDt6JnF1b3Q7OiA1MDAwLjB9fSIgLz4KICAgIDxJdGVtIGRhdGE9InsmcXVvdDtpZCZxdW90OzogJnF1b3Q7QV9WMiZxdW90OywgJnF1b3Q7Y29tcG9uZW50SWQmcXVvdDs6ICZxdW90O1YtMDEmcXVvdDssICZxdW90O3JvbGUmcXVvdDs6ICZxdW90O0VQMiZxdW90OywgJnF1b3Q7cG9pbnQmcXVvdDs6IHsmcXVvdDt4JnF1b3Q7OiA5OTYwMC4wLCAmcXVvdDt5JnF1b3Q7OiAyNTAwMC4wLCAmcXVvdDt6JnF1b3Q7OiA1MDAwLjB9fSIgLz4KICAgIDxJdGVtIGRhdGE9InsmcXVvdDtpZCZxdW90OzogJnF1b3Q7QV9WUCZxdW90OywgJnF1b3Q7Y29tcG9uZW50SWQmcXVvdDs6ICZxdW90O1YtMDEmcXVvdDssICZxdW90O3JvbGUmcXVvdDs6ICZxdW90O1BPUyZxdW90OywgJnF1b3Q7cG9pbnQmcXVvdDs6IHsmcXVvdDt4JnF1b3Q7OiA5ODAwMC4wLCAmcXVvdDt5JnF1b3Q7OiAyNTAwMC4wLCAmcXVvdDt6JnF1b3Q7OiA1MDAwLjB9fSIgLz4KICAgIDxJdGVtIGRhdGE9InsmcXVvdDtpZCZxdW90OzogJnF1b3Q7QV9QMV8xJnF1b3Q7LCAmcXVvdDtjb21wb25lbnRJZCZxdW90OzogJnF1b3Q7UElQRS0wMSZxdW90OywgJnF1b3Q7cm9sZSZxdW90OzogJnF1b3Q7RVAxJnF1b3Q7LCAmcXVvdDtwb2ludCZxdW90OzogeyZxdW90O3gmcXVvdDs6IDk5NjAwLjAsICZxdW90O3kmcXVvdDs6IDI1MDAwLjAsICZxdW90O3omcXVvdDs6IDUwMDAuMH19IiAvPgogICAgPEl0ZW0gZGF0YT0ieyZxdW90O2lkJnF1b3Q7OiAmcXVvdDtBX1AxXzImcXVvdDssICZxdW90O2NvbXBvbmVudElkJnF1b3Q7OiAmcXVvdDtQSVBFLTAxJnF1b3Q7LCAmcXVvdDtyb2xlJnF1b3Q7OiAmcXVvdDtFUDImcXVvdDssICZxdW90O3BvaW50JnF1b3Q7OiB7JnF1b3Q7eCZxdW90OzogMTAxNDAwLjAsICZxdW90O3kmcXVvdDs6IDI1MDAwLjAsICZxdW90O3omcXVvdDs6IDUwMDAuMH19IiAvPgogICAgPEl0ZW0gZGF0YT0ieyZxdW90O2lkJnF1b3Q7OiAmcXVvdDtBX1ZMXzEmcXVvdDssICZxdW90O2NvbXBvbmVudElkJnF1b3Q7OiAmcXVvdDtWQUxWLTAxJnF1b3Q7LCAmcXVvdDtyb2xlJnF1b3Q7OiAmcXVvdDtFUDEmcXVvdDssICZxdW90O3BvaW50JnF1b3Q7OiB7JnF1b3Q7eCZxdW90OzogMTAxNDAwLjAsICZxdW90O3kmcXVvdDs6IDI1MDAwLjAsICZxdW90O3omcXVvdDs6IDUwMDAuMH19IiAvPgogICAgPEl0ZW0gZGF0YT0ieyZxdW90O2lkJnF1b3Q7OiAmcXVvdDtBX1ZMXzImcXVvdDssICZxdW90O2NvbXBvbmVudElkJnF1b3Q7OiAmcXVvdDtWQUxWLTAxJnF1b3Q7LCAmcXVvdDtyb2xlJnF1b3Q7OiAmcXVvdDtFUDImcXVvdDssICZxdW90O3BvaW50JnF1b3Q7OiB7JnF1b3Q7eCZxdW90OzogMTAxODUwLjAsICZxdW90O3kmcXVvdDs6IDI1MDAwLjAsICZxdW90O3omcXVvdDs6IDUwMDAuMH19IiAvPgogICAgPEl0ZW0gZGF0YT0ieyZxdW90O2lkJnF1b3Q7OiAmcXVvdDtBX1IxJnF1b3Q7LCAmcXVvdDtjb21wb25lbnRJZCZxdW90OzogJnF1b3Q7UkVELTAxJnF1b3Q7LCAmcXVvdDtyb2xlJnF1b3Q7OiAmcXVvdDtFUDEmcXVvdDssICZxdW90O3BvaW50JnF1b3Q7OiB7JnF1b3Q7eCZxdW90OzogMTAxODUwLjAsICZxdW90O3kmcXVvdDs6IDI1MDAwLjAsICZxdW90O3omcXVvdDs6IDUwMDAuMH19IiAvPgogICAgPEl0ZW0gZGF0YT0ieyZxdW90O2lkJnF1b3Q7OiAmcXVvdDtBX1IyJnF1b3Q7LCAmcXVvdDtjb21wb25lbnRJZCZxdW90OzogJnF1b3Q7UkVELTAxJnF1b3Q7LCAmcXVvdDtyb2xlJnF1b3Q7OiAmcXVvdDtFUDImcXVvdDssICZxdW90O3BvaW50JnF1b3Q7OiB7JnF1b3Q7eCZxdW90OzogMTAyMjAwLjAsICZxdW90O3kmcXVvdDs6IDI1MDAwLjAsICZxdW90O3omcXVvdDs6IDUwMDAuMH19IiAvPgogICAgPEl0ZW0gZGF0YT0ieyZxdW90O2lkJnF1b3Q7OiAmcXVvdDtBX0UxJnF1b3Q7LCAmcXVvdDtjb21wb25lbnRJZCZxdW90OzogJnF1b3Q7RUxCLTAxJnF1b3Q7LCAmcXVvdDtyb2xlJnF1b3Q7OiAmcXVvdDtFUDEmcXVvdDssICZxdW90O3BvaW50JnF1b3Q7OiB7JnF1b3Q7eCZxdW90OzogMTAyMjAwLjAsICZxdW90O3kmcXVvdDs6IDI1MDAwLjAsICZxdW90O3omcXVvdDs6IDUwMDAuMH19IiAvPgogICAgPEl0ZW0gZGF0YT0ieyZxdW90O2lkJnF1b3Q7OiAmcXVvdDtBX0VDUCZxdW90OywgJnF1b3Q7Y29tcG9uZW50SWQmcXVvdDs6ICZxdW90O0VMQi0wMSZxdW90OywgJnF1b3Q7cm9sZSZxdW90OzogJnF1b3Q7Q1AmcXVvdDssICZxdW90O3BvaW50JnF1b3Q7OiB7JnF1b3Q7eCZxdW90OzogMTAyNDI4LjYsICZxdW90O3kmcXVvdDs6IDI1MDAwLjAsICZxdW90O3omcXVvdDs6IDUwMDAuMH19IiAvPgogICAgPEl0ZW0gZGF0YT0ieyZxdW90O2lkJnF1b3Q7OiAmcXVvdDtBX0UyJnF1b3Q7LCAmcXVvdDtjb21wb25lbnRJZCZxdW90OzogJnF1b3Q7RUxCLTAxJnF1b3Q7LCAmcXVvdDtyb2xlJnF1b3Q7OiAmcXVvdDtFUDImcXVvdDssICZxdW90O3BvaW50JnF1b3Q7OiB7JnF1b3Q7eCZxdW90OzogMTAyNDI4LjYsICZxdW90O3kmcXVvdDs6IDI0NzcxLjQsICZxdW90O3omcXVvdDs6IDUwMDAuMH19IiAvPgogICAgPEl0ZW0gZGF0YT0ieyZxdW90O2lkJnF1b3Q7OiAmcXVvdDtBX1MxJnF1b3Q7LCAmcXVvdDtjb21wb25lbnRJZCZxdW90OzogJnF1b3Q7U1VQLTAxJnF1b3Q7LCAmcXVvdDtyb2xlJnF1b3Q7OiAmcXVvdDtTVVBQT1JUX1BPSU5UJnF1b3Q7LCAmcXVvdDtwb2ludCZxdW90OzogeyZxdW90O3gmcXVvdDs6IDEwMDYwMC4wLCAmcXVvdDt5JnF1b3Q7OiAyNTAwMC4wLCAmcXVvdDt6JnF1b3Q7OiA1MDAwLjB9fSIgLz4KICAgIDxJdGVtIGRhdGE9InsmcXVvdDtpZCZxdW90OzogJnF1b3Q7QV9VTksmcXVvdDssICZxdW90O2NvbXBvbmVudElkJnF1b3Q7OiAmcXVvdDtTUEVDLTk5JnF1b3Q7LCAmcXVvdDtyb2xlJnF1b3Q7OiAmcXVvdDtQT1MmcXVvdDssICZxdW90O3BvaW50JnF1b3Q7OiB7JnF1b3Q7eCZxdW90OzogMTAyNDI4LjYsICZxdW90O3kmcXVvdDs6IDI0MTUwLjAsICZxdW90O3omcXVvdDs6IDUwMDAuMH19IiAvPgogIDwvQW5jaG9ycz4KICA8UG9ydHMgLz4KICA8U2VnbWVudHMgLz4KICA8U3VwcG9ydHM+CiAgICA8SXRlbSBkYXRhPSJ7JnF1b3Q7aWQmcXVvdDs6ICZxdW90O1NVUC0wMSZxdW90OywgJnF1b3Q7Y29tcG9uZW50SWQmcXVvdDs6ICZxdW90O1NVUC0wMSZxdW90OywgJnF1b3Q7dHlwZSZxdW90OzogJnF1b3Q7UkVTVF9HVUlERSZxdW90OywgJnF1b3Q7c3VwcG9ydEFuY2hvcklkJnF1b3Q7OiAmcXVvdDtBX1MxJnF1b3Q7fSIgLz4KICA8L1N1cHBvcnRzPgogIDxUb3BvbG9neUhpbnRzIC8+CiAgPFJheUV2aWRlbmNlIC8+CiAgPExvc3NDb250cmFjdCAvPgogIDxEaWFnbm9zdGljcyAvPgo8L1VYTUw+Cg==' };
+const SAMPLE_DUAL_MACRO_ASM = {"schema_version": "macro-assembly-v1", "provenance": "AI_BLUEPRINT_ILLUSTRATIVE", "title": "Demo: Cyclone Dual-Macro", "units": {"length": "mm"}, "instances": [{"id": "CYC-101", "macro_id": "cyclone.separator@1", "inputs": {"body_od_mm": 1800, "cyl_h_mm": 2100, "cone_h_mm": 2400, "vortex_od_mm": 680, "inlet_w_mm": 460, "cutaway": true}, "pos_mm": [0, 200, 0]}, {"id": "FLG-TOP", "macro_id": "flange.bolted@1", "inputs": {"pipe_od_mm": 680, "flange_od_mm": 980, "thickness_mm": 75, "bolt_count": 8}, "attach": {"my_socket": "face_a", "to_socket": "CYC-101.gas_outlet"}}], "sim_instances": [{"id": "sim_cyc", "macro_id": "sim.cyclone_separation@1", "inputs": {"k_dp": 2.6, "nominal_flow": 1.3}, "socket_map": {"inlet": "CYC-101.inlet", "gas_outlet": "CYC-101.gas_outlet", "dust_underflow": "CYC-101.dust_underflow", "vortex_core": "CYC-101.vortex_core"}, "part_map": {"shell_bounds": "CYC-101.body_shell"}}]};
+
+const SAMPLES_B64 = {
+  glb: { name: 'flanged_nozzle_demo.glb', b64: 'Z2xURgIAAAB0CQAAKAMAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAiLCJnZW5lcmF0b3IiOiJDdXRhd2F5TW90aW9uU3R1ZGlvIHNhbXBsZSBnZW5lcmF0b3IgKG1ldGVycykifSwic2NlbmUiOjAsInNjZW5lcyI6W3sibmFtZSI6IkZsYW5nZWROb3p6bGVTY2VuZSIsIm5vZGVzIjpbMF19XSwibm9kZXMiOlt7Im5hbWUiOiJGbGFuZ2VkTm96emxlIiwibWVzaCI6MH1dLCJtYXRlcmlhbHMiOlt7Im5hbWUiOiJTdGVlbCIsInBick1ldGFsbGljUm91Z2huZXNzIjp7ImJhc2VDb2xvckZhY3RvciI6WzAuNjgsMC43NCwwLjgyLDEuMF0sIm1ldGFsbGljRmFjdG9yIjowLjcsInJvdWdobmVzc0ZhY3RvciI6MC4zMn19XSwibWVzaGVzIjpbeyJuYW1lIjoiRmxhbmdlZE5venpsZU1lc2giLCJwcmltaXRpdmVzIjpbeyJhdHRyaWJ1dGVzIjp7IlBPU0lUSU9OIjowfSwiaW5kaWNlcyI6MSwibWF0ZXJpYWwiOjB9XX1dLCJidWZmZXJWaWV3cyI6W3siYnVmZmVyIjowLCJieXRlT2Zmc2V0IjowLCJieXRlTGVuZ3RoIjo4MTYsInRhcmdldCI6MzQ5NjJ9LHsiYnVmZmVyIjowLCJieXRlT2Zmc2V0Ijo4MTYsImJ5dGVMZW5ndGgiOjc2OCwidGFyZ2V0IjozNDk2M31dLCJhY2Nlc3NvcnMiOlt7ImJ1ZmZlclZpZXciOjAsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50Ijo2OCwidHlwZSI6IlZFQzMiLCJtaW4iOlstMC43NSwtMC42MiwtMC42Ml0sIm1heCI6WzAuNjUsMC42MiwwLjYyXX0seyJidWZmZXJWaWV3IjoxLCJjb21wb25lbnRUeXBlIjo1MTIzLCJjb3VudCI6Mzg0LCJ0eXBlIjoiU0NBTEFSIn1dLCJidWZmZXJzIjpbeyJieXRlTGVuZ3RoIjoxNTg0fV19ICAgMAYAAEJJTgAAAEC/CtejPgAAAAAAAEC/UV6XPqDL+j0AAEC/arRnPmq0Zz4AAEC/oMv6PVFelz4AAEC/2bm0IwrXoz4AAEC/oMv6vVFelz4AAEC/arRnvmq0Zz4AAEC/UV6XvqDL+j0AAEC/Ctejvtm5NCQAAEC/UV6XvqDL+r0AAEC/arRnvmq0Z74AAEC/oMv6vVFel74AAEC/Y4uHpArXo74AAEC/oMv6PVFel74AAEC/arRnPmq0Z74AAEC/UV6XPqDL+r1mZuY+CtejPgAAAABmZuY+UV6XPqDL+j1mZuY+arRnPmq0Zz5mZuY+oMv6PVFelz5mZuY+2bm0IwrXoz5mZuY+oMv6vVFelz5mZuY+arRnvmq0Zz5mZuY+UV6XvqDL+j1mZuY+Ctejvtm5NCRmZuY+UV6XvqDL+r1mZuY+arRnvmq0Z75mZuY+oMv6vVFel75mZuY+Y4uHpArXo75mZuY+oMv6PVFel75mZuY+arRnPmq0Z75mZuY+UV6XPqDL+r0AAEC/AAAAAAAAAABmZuY+AAAAAAAAAABmZuY+UrgePwAAAABmZuY+XqMSP0P1cj5mZuY+x3bgPsd24D5mZuY+Q/VyPl6jEj9mZuY+ChQvJFK4Hj9mZuY+Q/Vyvl6jEj9mZuY+x3bgvsd24D5mZuY+XqMSv0P1cj5mZuY+UrgevwoUryRmZuY+XqMSv0P1cr5mZuY+x3bgvsd24L5mZuY+Q/Vyvl6jEr9mZuY+CE8DpVK4Hr9mZuY+Q/VyPl6jEr9mZuY+x3bgPsd24L5mZuY+XqMSP0P1cr5mZiY/UrgePwAAAABmZiY/XqMSP0P1cj5mZiY/x3bgPsd24D5mZiY/Q/VyPl6jEj9mZiY/ChQvJFK4Hj9mZiY/Q/Vyvl6jEj9mZiY/x3bgvsd24D5mZiY/XqMSv0P1cj5mZiY/UrgevwoUryRmZiY/XqMSv0P1cr5mZiY/x3bgvsd24L5mZiY/Q/Vyvl6jEr9mZiY/CE8DpVK4Hr9mZiY/Q/VyPl6jEr9mZiY/x3bgPsd24L5mZiY/XqMSP0P1cr5mZuY+AAAAAAAAAABmZiY/AAAAAAAAAAAAAAEAEQAAABEAEAAgAAEAAAAhABAAEQABAAIAEgABABIAEQAgAAIAAQAhABEAEgACAAMAEwACABMAEgAgAAMAAgAhABIAEwADAAQAFAADABQAEwAgAAQAAwAhABMAFAAEAAUAFQAEABUAFAAgAAUABAAhABQAFQAFAAYAFgAFABYAFQAgAAYABQAhABUAFgAGAAcAFwAGABcAFgAgAAcABgAhABYAFwAHAAgAGAAHABgAFwAgAAgABwAhABcAGAAIAAkAGQAIABkAGAAgAAkACAAhABgAGQAJAAoAGgAJABoAGQAgAAoACQAhABkAGgAKAAsAGwAKABsAGgAgAAsACgAhABoAGwALAAwAHAALABwAGwAgAAwACwAhABsAHAAMAA0AHQAMAB0AHAAgAA0ADAAhABwAHQANAA4AHgANAB4AHQAgAA4ADQAhAB0AHgAOAA8AHwAOAB8AHgAgAA8ADgAhAB4AHwAPAAAAEAAPABAAHwAgAAAADwAhAB8AEAAiACMAMwAiADMAMgBCACMAIgBDADIAMwAjACQANAAjADQAMwBCACQAIwBDADMANAAkACUANQAkADUANABCACUAJABDADQANQAlACYANgAlADYANQBCACYAJQBDADUANgAmACcANwAmADcANgBCACcAJgBDADYANwAnACgAOAAnADgANwBCACgAJwBDADcAOAAoACkAOQAoADkAOABCACkAKABDADgAOQApACoAOgApADoAOQBCACoAKQBDADkAOgAqACsAOwAqADsAOgBCACsAKgBDADoAOwArACwAPAArADwAOwBCACwAKwBDADsAPAAsAC0APQAsAD0APABCAC0ALABDADwAPQAtAC4APgAtAD4APQBCAC4ALQBDAD0APgAuAC8APwAuAD8APgBCAC8ALgBDAD4APwAvADAAQAAvAEAAPwBCADAALwBDAD8AQAAwADEAQQAwAEEAQABCADEAMABDAEAAQQAxACIAMgAxADIAQQBCACIAMQBDAEEAMgA=' },
+  dxf: { name: 'vessel_profile_mm.dxf', b64: 'MApTRUNUSU9OCjIKSEVBREVSCjkKJEFDQURWRVIKMQpBQzEwMTUKOQokSU5TVU5JVFMKNzAKNAowCkVORFNFQwowClNFQ1RJT04KMgpFTlRJVElFUwowCkxXUE9MWUxJTkUKOApTSEVMTAo5MAo0CjcwCjEKMTAKLTIwMDAKMjAKLTgwMAoxMAoyMDAwCjIwCi04MDAKMTAKMjAwMAoyMAo4MDAKMTAKLTIwMDAKMjAKODAwCjAKQVJDCjgKSEVBRFMKMTAKLTIwMDAKMjAKMAozMAowCjQwCjgwMAo1MAo5MAo1MQoyNzAKMApBUkMKOApIRUFEUwoxMAoyMDAwCjIwCjAKMzAKMAo0MAo4MDAKNTAKLTkwCjUxCjkwCjAKTElORQo4CklOVEVSTkFMUwoxMAotMTQwMAoyMAotNDUwCjMwCjAKMTEKLTE0MDAKMjEKNTUwCjMxCjAKMApMSU5FCjgKSU5URVJOQUxTCjEwCjkwMAoyMAotODAwCjMwCjAKMTEKOTAwCjIxCjE1MAozMQowCjAKQ0lSQ0xFCjgKTk9aWkxFUwoxMAotMTUwCjIwCjEyMAozMAowCjQwCjI2MAowCjNERkFDRQo4ClNBRERMRQoxMAotMTM1MAoyMAotODAwCjMwCi0yNTAKMTEKLTEwNTAKMjEKLTgwMAozMQotMjUwCjEyCi0xMDUwCjIyCi0xMTUwCjMyCi0yNTAKMTMKLTEzNTAKMjMKLTExNTAKMzMKLTI1MAowCjNERkFDRQo4ClNBRERMRQoxMAoxMDUwCjIwCi04MDAKMzAKLTI1MAoxMQoxMzUwCjIxCi04MDAKMzEKLTI1MAoxMgoxMzUwCjIyCi0xMTUwCjMyCi0yNTAKMTMKMTA1MAoyMwotMTE1MAozMwotMjUwCjAKRU5EU0VDCjAKRU9GCg==' },
+  step: { name: 'tank_skeleton_ap242.step', b64: 'SVNPLTEwMzAzLTIxOwpIRUFERVI7CkZJTEVfREVTQ1JJUFRJT04oKCdJbGx1c3RyYXRpdmUgaG9yaXpvbnRhbCBkcnVtIHNrZWxldG9uIGZvciBTVEVQIHBhcnNlciB0ZXN0JyksJzI7MScpOwpGSUxFX05BTUUoJ3Rhbmtfc2tlbGV0b25fYXAyNDIuc3RlcCcsJzIwMjYtMTItMzBUMTM6MzA6MDAnLCgnQ3V0YXdheU1vdGlvblN0dWRpbycpLCgnRGVtbycpLCcnLCdTYW1wbGVHZW4nLCcnKTsKRklMRV9TQ0hFTUEoKCdBUDI0Ml9NQU5BR0VEX01PREVMX0JBU0VEXzNEX0VOR0lORUVSSU5HX01JTV9MRiB7IDEgMCAxMDMwMyA0NDIgMSAxIDQgfScpKTsKRU5EU0VDOwpEQVRBOwojMT0oTEVOR1RIX1VOSVQoKU5BTUVEX1VOSVQoKilTSV9VTklUKC5NSUxMSS4sLk1FVFJFLikpOwojMj0oTkFNRURfVU5JVCgqKVBMQU5FX0FOR0xFX1VOSVQoKVNJX1VOSVQoJCwuUkFESUFOLikpOwojMz1DWUxJTkRSSUNBTF9TVVJGQUNFKCdTaGVsbFN1cmZhY2UnLCMxMCw5MDAuMCk7CiM0PU1BTklGT0xEX1NPTElEX0JSRVAoJ1RhbmtCb2R5U3R1YicsIzExKTsKIzEwPUFYSVMyX1BMQUNFTUVOVF8zRCgnJywjMTIsIzEzLCMxNCk7CiMxMT1DTE9TRURfU0hFTEwoJ0RlbW9TaGVsbFN0dWInLCgpKTsKIzEyPUNBUlRFU0lBTl9QT0lOVCgnT3JpZ2luJywoMC4wLDAuMCwwLjApKTsKIzEzPURJUkVDVElPTignQXhpcycsKDEuMCwwLjAsMC4wKSk7CiMxND1ESVJFQ1RJT04oJ1JlZkRpcicsKDAuMCwxLjAsMC4wKSk7CiMxMDA9Q0FSVEVTSUFOX1BPSU5UKCdQMCcsKC0xODAwLjAsOTAwLjAsMC4wKSk7CiMxMDE9Q0FSVEVTSUFOX1BPSU5UKCdQMScsKC0xODAwLjAsNzc5LjQyLDQ1MC4wKSk7CiMxMDI9Q0FSVEVTSUFOX1BPSU5UKCdQMicsKC0xODAwLjAsNDUwLjAsNzc5LjQyKSk7CiMxMDM9Q0FSVEVTSUFOX1BPSU5UKCdQMycsKC0xODAwLjAsMC4wLDkwMC4wKSk7CiMxMDQ9Q0FSVEVTSUFOX1BPSU5UKCdQNCcsKC0xODAwLjAsLTQ1MC4wLDc3OS40MikpOwojMTA1PUNBUlRFU0lBTl9QT0lOVCgnUDUnLCgtMTgwMC4wLC03NzkuNDIsNDUwLjApKTsKIzEwNj1DQVJURVNJQU5fUE9JTlQoJ1A2JywoLTE4MDAuMCwtOTAwLjAsMC4wKSk7CiMxMDc9Q0FSVEVTSUFOX1BPSU5UKCdQNycsKC0xODAwLjAsLTc3OS40MiwtNDUwLjApKTsKIzEwOD1DQVJURVNJQU5fUE9JTlQoJ1A4JywoLTE4MDAuMCwtNDUwLjAsLTc3OS40MikpOwojMTA5PUNBUlRFU0lBTl9QT0lOVCgnUDknLCgtMTgwMC4wLC0wLjAsLTkwMC4wKSk7CiMxMTA9Q0FSVEVTSUFOX1BPSU5UKCdQMTAnLCgtMTgwMC4wLDQ1MC4wLC03NzkuNDIpKTsKIzExMT1DQVJURVNJQU5fUE9JTlQoJ1AxMScsKC0xODAwLjAsNzc5LjQyLC00NTAuMCkpOwojMTEyPUNBUlRFU0lBTl9QT0lOVCgnUDEyJywoLTYwMC4wLDkwMC4wLDAuMCkpOwojMTEzPUNBUlRFU0lBTl9QT0lOVCgnUDEzJywoLTYwMC4wLDc3OS40Miw0NTAuMCkpOwojMTE0PUNBUlRFU0lBTl9QT0lOVCgnUDE0JywoLTYwMC4wLDQ1MC4wLDc3OS40MikpOwojMTE1PUNBUlRFU0lBTl9QT0lOVCgnUDE1JywoLTYwMC4wLDAuMCw5MDAuMCkpOwojMTE2PUNBUlRFU0lBTl9QT0lOVCgnUDE2JywoLTYwMC4wLC00NTAuMCw3NzkuNDIpKTsKIzExNz1DQVJURVNJQU5fUE9JTlQoJ1AxNycsKC02MDAuMCwtNzc5LjQyLDQ1MC4wKSk7CiMxMTg9Q0FSVEVTSUFOX1BPSU5UKCdQMTgnLCgtNjAwLjAsLTkwMC4wLDAuMCkpOwojMTE5PUNBUlRFU0lBTl9QT0lOVCgnUDE5JywoLTYwMC4wLC03NzkuNDIsLTQ1MC4wKSk7CiMxMjA9Q0FSVEVTSUFOX1BPSU5UKCdQMjAnLCgtNjAwLjAsLTQ1MC4wLC03NzkuNDIpKTsKIzEyMT1DQVJURVNJQU5fUE9JTlQoJ1AyMScsKC02MDAuMCwtMC4wLC05MDAuMCkpOwojMTIyPUNBUlRFU0lBTl9QT0lOVCgnUDIyJywoLTYwMC4wLDQ1MC4wLC03NzkuNDIpKTsKIzEyMz1DQVJURVNJQU5fUE9JTlQoJ1AyMycsKC02MDAuMCw3NzkuNDIsLTQ1MC4wKSk7CiMxMjQ9Q0FSVEVTSUFOX1BPSU5UKCdQMjQnLCg2MDAuMCw5MDAuMCwwLjApKTsKIzEyNT1DQVJURVNJQU5fUE9JTlQoJ1AyNScsKDYwMC4wLDc3OS40Miw0NTAuMCkpOwojMTI2PUNBUlRFU0lBTl9QT0lOVCgnUDI2JywoNjAwLjAsNDUwLjAsNzc5LjQyKSk7CiMxMjc9Q0FSVEVTSUFOX1BPSU5UKCdQMjcnLCg2MDAuMCwwLjAsOTAwLjApKTsKIzEyOD1DQVJURVNJQU5fUE9JTlQoJ1AyOCcsKDYwMC4wLC00NTAuMCw3NzkuNDIpKTsKIzEyOT1DQVJURVNJQU5fUE9JTlQoJ1AyOScsKDYwMC4wLC03NzkuNDIsNDUwLjApKTsKIzEzMD1DQVJURVNJQU5fUE9JTlQoJ1AzMCcsKDYwMC4wLC05MDAuMCwwLjApKTsKIzEzMT1DQVJURVNJQU5fUE9JTlQoJ1AzMScsKDYwMC4wLC03NzkuNDIsLTQ1MC4wKSk7CiMxMzI9Q0FSVEVTSUFOX1BPSU5UKCdQMzInLCg2MDAuMCwtNDUwLjAsLTc3OS40MikpOwojMTMzPUNBUlRFU0lBTl9QT0lOVCgnUDMzJywoNjAwLjAsLTAuMCwtOTAwLjApKTsKIzEzND1DQVJURVNJQU5fUE9JTlQoJ1AzNCcsKDYwMC4wLDQ1MC4wLC03NzkuNDIpKTsKIzEzNT1DQVJURVNJQU5fUE9JTlQoJ1AzNScsKDYwMC4wLDc3OS40MiwtNDUwLjApKTsKIzEzNj1DQVJURVNJQU5fUE9JTlQoJ1AzNicsKDE4MDAuMCw5MDAuMCwwLjApKTsKIzEzNz1DQVJURVNJQU5fUE9JTlQoJ1AzNycsKDE4MDAuMCw3NzkuNDIsNDUwLjApKTsKIzEzOD1DQVJURVNJQU5fUE9JTlQoJ1AzOCcsKDE4MDAuMCw0NTAuMCw3NzkuNDIpKTsKIzEzOT1DQVJURVNJQU5fUE9JTlQoJ1AzOScsKDE4MDAuMCwwLjAsOTAwLjApKTsKIzE0MD1DQVJURVNJQU5fUE9JTlQoJ1A0MCcsKDE4MDAuMCwtNDUwLjAsNzc5LjQyKSk7CiMxNDE9Q0FSVEVTSUFOX1BPSU5UKCdQNDEnLCgxODAwLjAsLTc3OS40Miw0NTAuMCkpOwojMTQyPUNBUlRFU0lBTl9QT0lOVCgnUDQyJywoMTgwMC4wLC05MDAuMCwwLjApKTsKIzE0Mz1DQVJURVNJQU5fUE9JTlQoJ1A0MycsKDE4MDAuMCwtNzc5LjQyLC00NTAuMCkpOwojMTQ0PUNBUlRFU0lBTl9QT0lOVCgnUDQ0JywoMTgwMC4wLC00NTAuMCwtNzc5LjQyKSk7CiMxNDU9Q0FSVEVTSUFOX1BPSU5UKCdQNDUnLCgxODAwLjAsLTAuMCwtOTAwLjApKTsKIzE0Nj1DQVJURVNJQU5fUE9JTlQoJ1A0NicsKDE4MDAuMCw0NTAuMCwtNzc5LjQyKSk7CiMxNDc9Q0FSVEVTSUFOX1BPSU5UKCdQNDcnLCgxODAwLjAsNzc5LjQyLC00NTAuMCkpOwojMTQ4PUNBUlRFU0lBTl9QT0lOVCgnUDQ4JywoLTIyNTAuMCwwLjAsMC4wKSk7CiMxNDk9Q0FSVEVTSUFOX1BPSU5UKCdQNDknLCgyMjUwLjAsMC4wLDAuMCkpOwojMTUwPUNBUlRFU0lBTl9QT0lOVCgnUDUwJywoMC4wLDEyNTAuMCwwLjApKTsKIzE1MT1DQVJURVNJQU5fUE9JTlQoJ1A1MScsKDAuMCwtMTE1MC4wLDAuMCkpOwpFTkRTRUM7CkVORC1JU08tMTAzMDMtMjE7Cg==' }
+};
+
+const UNIT_TO_M = { m: 1, cm: 0.01, mm: 0.001, in: 0.0254, ft: 0.3048 };
+const DXF_UNITS = { 0: null, 1: 'in', 2: 'ft', 4: 'mm', 5: 'cm', 6: 'm' };
+const EASES = ['linear', 'step', 'smoothstep', 'ease_in_cubic', 'ease_out_cubic', 'ease_in_out_cubic', 'spring_damped'];
+const r3 = n => Math.round(n * 1000) / 1000;
+const clone = o => JSON.parse(JSON.stringify(o));
+
+function b64ToBuffer(b64) {
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return arr.buffer;
+}
+
+async function sha256Hex(buf) {
+  if (crypto && crypto.subtle) {
+    const dig = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(dig)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Non-secure file:// fallback: deterministic non-cryptographic digest tag clearly marked
+  return '0'.repeat(64);
+}
+
+// ---------------- Pure IR Validation (fail-closed) ----------------
+function validateIr(raw) {
+  const errs = [];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return ['$: Scene root must be JSON object'];
+  if (raw.schema_version !== 'motion-scene-ir-v1') errs.push('schema_version: expected motion-scene-ir-v1');
+  if (!raw.solver || !(raw.solver.fixed_dt_s > 0 && raw.solver.fixed_dt_s <= 0.05)) errs.push('solver.fixed_dt_s: must be >0 and <=0.05');
+  if (!raw.solver || !(raw.solver.duration_s > 0)) errs.push('solver.duration_s: must be > 0');
+  const pids = new Set();
+  (raw.params || []).forEach((p, i) => {
+    if (!p.id || pids.has(p.id)) errs.push('params[' + i + '].id: invalid/duplicate');
+    pids.add(p.id);
+    if (!Number.isFinite(p.value) || !Number.isFinite(p.min) || !Number.isFinite(p.max) || p.min > p.max)
+      errs.push('params[' + i + ']: requires finite min <= max');
+  });
+  const mids = new Set((raw.materials || []).map(m => m.id));
+  const aids = new Set((raw.imported_assets || []).map(a => a.id));
+  const nids = new Set();
+  (raw.nodes || []).forEach((n, i) => {
+    if (!n.id || nids.has(n.id)) errs.push('nodes[' + i + '].id: invalid/duplicate');
+    nids.add(n.id);
+    if (n.material_id && !mids.has(n.material_id)) errs.push('nodes[' + i + '].material_id: unknown ' + n.material_id);
+    if (n.kind === 'imported_mesh' && !aids.has(n.asset_id)) errs.push('nodes[' + i + '].asset_id: unknown asset');
+  });
+  (raw.rules || []).forEach((r, i) => {
+    if (!pids.has(r.output_param)) errs.push('rules[' + i + '].output_param: unknown ' + r.output_param);
+    if (r.kind === 'threshold_hysteresis' && !(Number.isFinite(r.reset_low) && Number.isFinite(r.set_high) && r.reset_low < r.set_high))
+      errs.push('rules[' + i + ']: reset_low must be < set_high');
+  });
+  ((raw.timeline && raw.timeline.tracks) || []).forEach((tr, ti) => {
+    if (tr.target.startsWith('node.')) {
+      const ps = tr.target.slice(5).split('.');
+      if (ps.length !== 2 || !['position','rotation_deg','scale'].includes(ps[1]) || !nids.has(ps[0]))
+        errs.push('timeline[' + ti + '].target: invalid node target ' + tr.target);
+    }
+    let prev = -1;
+    (tr.keyframes || []).forEach((kf, ki) => {
+      if (!Number.isFinite(kf.t) || kf.t <= prev) errs.push('timeline[' + ti + '].kf[' + ki + '].t: must strictly increase');
+      prev = kf.t;
+    });
+  });
+  return errs;
+}
+
+// ---------------- Client-side GLB / DXF / STEP Importers ----------------
+async function parseGlb(name, buf, targetUnit) {
+  const diags = [];
+  if (buf.byteLength < 20) return { ok: false, diags: [{ sev: 'err', code: 'GLB_SHORT', msg: 'File shorter than 20 bytes.' }] };
+  const dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 0x46546C67) return { ok: false, diags: [{ sev: 'err', code: 'GLB_MAGIC', msg: 'Bad GLB magic header.' }] };
+  if (dv.getUint32(4, true) !== 2) return { ok: false, diags: [{ sev: 'err', code: 'GLB_VER', msg: 'Only GLB v2 supported.' }] };
+  let off = 12, jsonBytes = null, binOff = -1, binLen = 0;
+  while (off + 8 <= buf.byteLength) {
+    const clen = dv.getUint32(off, true), ctype = dv.getUint32(off + 4, true); off += 8;
+    if (off + clen > buf.byteLength) return { ok: false, diags: [{ sev: 'err', code: 'GLB_TRUNC', msg: 'Chunk truncated.' }] };
+    if (ctype === 0x4E4F534A) jsonBytes = new Uint8Array(buf, off, clen);
+    else if (ctype === 0x004E4942) { binOff = off; binLen = clen; }
+    off += clen;
+  }
+  if (!jsonBytes || binOff < 0) return { ok: false, diags: [{ sev: 'err', code: 'GLB_CHUNKS', msg: 'Missing JSON or BIN chunk.' }] };
+  const gltf = JSON.parse(new TextDecoder().decode(jsonBytes));
+  const blocked = (gltf.extensionsRequired || []).filter(x => /draco|meshopt|quant/i.test(x));
+  if (blocked.length) return { ok: false, diags: [{ sev: 'err', code: 'GLB_COMPRESSED', msg: 'Unsupported extension: ' + blocked.join(', ') }] };
+  const scale = UNIT_TO_M.m / UNIT_TO_M[targetUnit];
+  const pos = [], idx = [];
+  let minX=Infinity, minY=Infinity, minZ=Infinity, maxX=-Infinity, maxY=-Infinity, maxZ=-Infinity;
+  for (const m of (gltf.meshes || [])) {
+    for (const p of (m.primitives || [])) {
+      if ((p.mode ?? 4) !== 4) continue;
+      const pa = gltf.accessors[p.attributes.POSITION];
+      const pv = gltf.bufferViews[pa.bufferView];
+      const base = binOff + (pv.byteOffset || 0) + (pa.byteOffset || 0);
+      const stride = pv.byteStride >= 12 ? pv.byteStride : 12;
+      const vb = pos.length / 3;
+      for (let i = 0; i < pa.count; i++) {
+        const q = base + i * stride;
+        const x = dv.getFloat32(q, true) * scale, y = dv.getFloat32(q + 4, true) * scale, z = dv.getFloat32(q + 8, true) * scale;
+        pos.push(x, y, z);
+        if (x<minX) minX=x; if (x>maxX) maxX=x;
+        if (y<minY) minY=y; if (y>maxY) maxY=y;
+        if (z<minZ) minZ=z; if (z>maxZ) maxZ=z;
+      }
+      if (p.indices !== undefined) {
+        const ia = gltf.accessors[p.indices];
+        const iv = gltf.bufferViews[ia.bufferView];
+        const ib = binOff + (iv.byteOffset || 0) + (ia.byteOffset || 0);
+        const step = ia.componentType === 5121 ? 1 : ia.componentType === 5123 ? 2 : 4;
+        for (let i = 0; i < ia.count; i++) {
+          const v = step === 1 ? dv.getUint8(ib + i) : step === 2 ? dv.getUint16(ib + i * 2, true) : dv.getUint32(ib + i * 4, true);
+          idx.push(vb + v);
+        }
+      } else for (let i = 0; i < pa.count; i++) idx.push(vb + i);
+    }
+  }
+  const sha = await sha256Hex(buf);
+  const id = 'glb_' + name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 18) + '_' + sha.slice(0, 6);
+  diags.push({ sev: 'info', code: 'GLB_OK', msg: `Parsed ${pos.length/3} verts, ${Math.floor(idx.length/3)} tris (glTF meters -> ${targetUnit}).` });
+  return {
+    ok: true,
+    asset: { id, format: 'glb', source_filename: name, source_sha256: sha, source_unit: 'm', unit_source: 'gltf_spec_meters', scale_to_scene: scale, schema_tag: 'glTF/2.0', tessellation_status: 'EXACT_TRIANGLES', provenance: 'EXTERNAL_REFERENCE', summary: { vertices: pos.length/3, triangles: Math.floor(idx.length/3) } },
+    geom: { assetId: id, format: 'glb', positions: new Float32Array(pos), indices: new Uint32Array(idx), lines: new Float32Array(0), points: new Float32Array(0), bboxMin: [minX,minY,minZ], bboxMax: [maxX,maxY,maxZ] },
+    diags
+  };
+}
+
+async function parseDxf(name, buf, targetUnit, unitOverride) {
+  const diags = [];
+  const txt = new TextDecoder().decode(buf);
+  if (txt.startsWith('AutoCAD Binary DXF')) return { ok: false, diags: [{ sev: 'err', code: 'DXF_BIN', msg: 'Binary DXF unsupported; export ASCII DXF.' }] };
+  const rows = txt.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const pairs = [];
+  for (let i = 0; i + 1 < rows.length; i += 2) {
+    const c = parseInt(rows[i].trim(), 10);
+    if (Number.isFinite(c)) pairs.push([c, rows[i+1].trim()]);
+  }
+  let sec = '', ins = null;
+  for (let i = 0; i < pairs.length; i++) {
+    const [c, v] = pairs[i];
+    if (c === 0 && v === 'SECTION' && pairs[i+1] && pairs[i+1][0] === 2) { sec = pairs[i+1][1]; i++; continue; }
+    if (c === 0 && v === 'ENDSEC') { sec = ''; continue; }
+    if (sec === 'HEADER' && c === 9 && v === '$INSUNITS' && pairs[i+1]) ins = parseInt(pairs[i+1][1], 10);
+  }
+  let unit = ins !== null ? DXF_UNITS[ins] : null;
+  let usrc = 'file_header';
+  if (!unit) {
+    if (unitOverride) { unit = unitOverride; usrc = 'user_override'; diags.push({ sev: 'warn', code: 'DXF_UNIT_OVR', msg: `No header unit ($INSUNITS=${ins}); using explicit '${unit}'.` }); }
+    else return { ok: false, needsUnit: true, diags: [{ sev: 'err', code: 'DXF_NO_UNIT', msg: `DXF $INSUNITS=${ins ?? 'missing'} (unitless). Choose fallback unit.` }] };
+  }
+  const scale = UNIT_TO_M[unit] / UNIT_TO_M[targetUnit];
+  const lines = [], tris = [];
+  const pSeg = (a,b,c,d,e,f) => lines.push(a*scale,b*scale,c*scale,d*scale,e*scale,f*scale);
+  const pTri = (a,b,c) => tris.push(a[0]*scale,a[1]*scale,a[2]*scale,b[0]*scale,b[1]*scale,b[2]*scale,c[0]*scale,c[1]*scale,c[2]*scale);
+  const gN = (tags, code, def=0) => { const h = tags.find(x => x[0]===code); const n = h ? parseFloat(h[1]) : def; return Number.isFinite(n) ? n : def; };
+  let inEnt = false, i = 0; const counts = {};
+  while (i < pairs.length) {
+    const [c, v] = pairs[i];
+    if (c === 0 && v === 'SECTION' && pairs[i+1] && pairs[i+1][0] === 2) { inEnt = pairs[i+1][1] === 'ENTITIES'; i += 2; continue; }
+    if (c === 0 && v === 'ENDSEC') { inEnt = false; i++; continue; }
+    if (!inEnt || c !== 0) { i++; continue; }
+    const type = v, tags = []; i++;
+    while (i < pairs.length && pairs[i][0] !== 0) { tags.push(pairs[i]); i++; }
+    counts[type] = (counts[type] || 0) + 1;
+    if (type === 'LINE') pSeg(gN(tags,10),gN(tags,20),gN(tags,30),gN(tags,11),gN(tags,21),gN(tags,31));
+    else if (type === 'LWPOLYLINE') {
+      const closed = (Math.round(gN(tags,70)) & 1) === 1, pts = []; let cx = null;
+      for (const [tc, tv] of tags) { if (tc===10) cx=parseFloat(tv); else if (tc===20 && cx!==null) { pts.push([cx,parseFloat(tv),gN(tags,38)]); cx=null; } }
+      for (let k=0;k+1<pts.length;k++) pSeg(pts[k][0],pts[k][1],pts[k][2],pts[k+1][0],pts[k+1][1],pts[k+1][2]);
+      if (closed && pts.length>=2) pSeg(pts[pts.length-1][0],pts[pts.length-1][1],pts[pts.length-1][2],pts[0][0],pts[0][1],pts[0][2]);
+    } else if (type === 'CIRCLE') {
+      const cx=gN(tags,10),cy=gN(tags,20),cz=gN(tags,30),r=gN(tags,40),st=24;
+      for (let k=0;k<st;k++) { const a0=2*Math.PI*k/st,a1=2*Math.PI*(k+1)/st; pSeg(cx+r*Math.cos(a0),cy+r*Math.sin(a0),cz,cx+r*Math.cos(a1),cy+r*Math.sin(a1),cz); }
+    } else if (type === 'ARC') {
+      const cx=gN(tags,10),cy=gN(tags,20),cz=gN(tags,30),r=gN(tags,40);
+      const aS=gN(tags,50)*Math.PI/180; let aE=gN(tags,51)*Math.PI/180; if (aE<=aS) aE+=2*Math.PI;
+      const st=Math.max(8,Math.ceil((aE-aS)/(Math.PI/12)));
+      for (let k=0;k<st;k++) { const a0=aS+(aE-aS)*k/st,a1=aS+(aE-aS)*(k+1)/st; pSeg(cx+r*Math.cos(a0),cy+r*Math.sin(a0),cz,cx+r*Math.cos(a1),cy+r*Math.sin(a1),cz); }
+    } else if (type === '3DFACE') {
+      const p0=[gN(tags,10),gN(tags,20),gN(tags,30)],p1=[gN(tags,11),gN(tags,21),gN(tags,31)],p2=[gN(tags,12),gN(tags,22),gN(tags,32)],p3=[gN(tags,13,p2[0]),gN(tags,23,p2[1]),gN(tags,33,p2[2])];
+      pTri(p0,p1,p2); if (Math.hypot(p3[0]-p2[0],p3[1]-p2[1],p3[2]-p2[2])>1e-5) pTri(p0,p2,p3);
+    }
+  }
+  let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+  const sc = a => { for (let k=0;k<a.length;k+=3) { if(a[k]<minX)minX=a[k]; if(a[k]>maxX)maxX=a[k]; if(a[k+1]<minY)minY=a[k+1]; if(a[k+1]>maxY)maxY=a[k+1]; if(a[k+2]<minZ)minZ=a[k+2]; if(a[k+2]>maxZ)maxZ=a[k+2]; } };
+  sc(lines); sc(tris);
+  const sha = await sha256Hex(buf);
+  const id = 'dxf_' + name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 18) + '_' + sha.slice(0, 6);
+  diags.push({ sev: 'info', code: 'DXF_OK', msg: `Parsed ${lines.length/6} line segs, ${tris.length/9} tris from '${unit}' (×${scale} -> '${targetUnit}').` });
+  return {
+    ok: true,
+    asset: { id, format: 'dxf', source_filename: name, source_sha256: sha, source_unit: unit, unit_source: usrc, scale_to_scene: scale, schema_tag: `DXF/$INSUNITS=${ins ?? 'none'}`, tessellation_status: 'WIREFRAME_AND_FACES', provenance: 'EXTERNAL_REFERENCE', summary: counts },
+    geom: { assetId: id, format: 'dxf', positions: new Float32Array(tris), indices: null, lines: new Float32Array(lines), points: new Float32Array(0), bboxMin: [minX,minY,minZ], bboxMax: [maxX,maxY,maxZ] },
+    diags
+  };
+}
+
+async function parseStep(name, buf, targetUnit, unitOverride) {
+  const diags = [];
+  const txt = new TextDecoder().decode(buf);
+  if (!txt.includes('ISO-10303-21;') || !txt.includes('END-ISO-10303-21;'))
+    return { ok: false, diags: [{ sev: 'err', code: 'STEP_HDR', msg: 'Invalid STEP Part 21 envelope.' }] };
+  const sm = txt.match(/FILE_SCHEMA\s*\(\s*\(\s*'([^']+)'/i);
+  const sTag = sm && sm[1].includes('AP242') ? 'AP242' : sm && sm[1].includes('AP203') ? 'AP203' : sm && sm[1].includes('AP214') ? 'AP214' : 'STEP';
+  let unit = null;
+  if (/SI_UNIT\s*\(\s*\.MILLI\.\s*,\s*\.METRE\.\s*\)/i.test(txt)) unit = 'mm';
+  else if (/SI_UNIT\s*\(\s*\$\s*,\s*\.METRE\.\s*\)/i.test(txt)) unit = 'm';
+  else if (/CONVERSION_BASED_UNIT\s*\(\s*'INCH'/i.test(txt)) unit = 'in';
+  let usrc = 'file_header';
+  if (!unit) {
+    if (unitOverride) { unit = unitOverride; usrc = 'user_override'; }
+    else return { ok: false, needsUnit: true, diags: [{ sev: 'err', code: 'STEP_NO_UNIT', msg: 'Could not resolve STEP unit. Select explicit fallback unit.' }] };
+  }
+  const scale = UNIT_TO_M[unit] / UNIT_TO_M[targetUnit];
+  const re = /CARTESIAN_POINT\s*\([^,]*,\s*\(\s*([-+0-9.eE]+)\s*,\s*([-+0-9.eE]+)\s*,\s*([-+0-9.eE]+)\s*\)\s*\)/gi;
+  const pts = []; let m, minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+  while ((m = re.exec(txt)) !== null && pts.length < 150000) {
+    const x=parseFloat(m[1])*scale, y=parseFloat(m[2])*scale, z=parseFloat(m[3])*scale;
+    pts.push(x,y,z);
+    if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; if(z<minZ)minZ=z; if(z>maxZ)maxZ=z;
+  }
+  const solids = (txt.match(/=\s*MANIFOLD_SOLID_BREP\s*\(/gi) || []).length;
+  const faces = (txt.match(/=\s*ADVANCED_FACE\s*\(/gi) || []).length;
+  const sha = await sha256Hex(buf);
+  const id = 'step_' + name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 18) + '_' + sha.slice(0, 6);
+  diags.push({ sev: 'warn', code: 'STEP_NO_OCCT', msg: 'Full NURBS/B-rep solid tessellation requires local OCCT WASM (occt-import-js). Loaded exact CARTESIAN_POINT cloud + metadata only; no fake faces generated.' });
+  diags.push({ sev: 'info', code: 'STEP_OK', msg: `STEP ${sTag}, unit='${unit}', ${pts.length/3} CARTESIAN_POINTs, solids=${solids}, faces=${faces}.` });
+  return {
+    ok: true,
+    asset: { id, format: 'step', source_filename: name, source_sha256: sha, source_unit: unit, unit_source: usrc, scale_to_scene: scale, schema_tag: 'STEP/' + sTag, tessellation_status: 'POINT_CLOUD_METADATA_ONLY_NEEDS_OCCT', provenance: 'EXTERNAL_REFERENCE', summary: { points: pts.length/3, solids, faces } },
+    geom: { assetId: id, format: 'step', positions: new Float32Array(0), indices: null, lines: new Float32Array(0), points: new Float32Array(pts), bboxMin: [minX,minY,minZ], bboxMax: [maxX,maxY,maxZ] },
+    diags
+  };
+}
+
+
+function unescXml(s) { return String(s||'').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&'); }
+function evalExprSafe(src, vars) {
+  const toks = []; let i = 0, n = src.length;
+  while (i < n) {
+    const c = src[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i+1]||''))) { let s=i; while(i<n && /[0-9.]/.test(src[i])) i++; toks.push({k:'num',v:Number(src.slice(s,i))}); continue; }
+    if (/[A-Za-z_$]/.test(c)) { let s=i; while(i<n && /[A-Za-z0-9_.$]/.test(src[i])) i++; toks.push({k:'id',v:src.slice(s,i)}); continue; }
+    const two = src.slice(i,i+2); if (['<=','>=','==','!='].includes(two)) { toks.push({k:two}); i+=2; continue; }
+    if ('+-*/^(),?:<>'.includes(c)) { toks.push({k:c}); i++; continue; } throw new Error('Bad char ' + c);
+  }
+  let p = 0; const pk = () => toks[p], bm = () => toks[p++];
+  const pTern = () => { let c = pCmp(); if (pk()?.k === '?') { bm(); const a = pTern(); if (bm()?.k !== ':') throw new Error('Expected :'); const b = pTern(); return c !== 0 ? a : b; } return c; };
+  const pCmp = () => { let l = pAdd(); while (pk() && ['<','<=','>','>=','==','!='].includes(pk().k)) { const op = bm().k, r = pAdd(); l = (op==='<'?l<r:op==='<='?l<=r:op==='>'?l>r:op==='>='?l>=r:op==='=='?Math.abs(l-r)<1e-12:Math.abs(l-r)>=1e-12)?1:0; } return l; };
+  const pAdd = () => { let l = pMul(); while (pk()?.k==='+'||pk()?.k==='-') { const op=bm().k, r=pMul(); l = op==='+'?l+r:l-r; } return l; };
+  const pMul = () => { let l = pPow(); while (pk()?.k==='*'||pk()?.k==='/') { const op=bm().k, r=pPow(); l = op==='*'?l*r:(Math.abs(r)<1e-12?0:l/r); } return l; };
+  const pPow = () => { let b = pUn(); if (pk()?.k==='^') { bm(); return Math.pow(b, pPow()); } return b; };
+  const pUn = () => { if (pk()?.k==='+'){bm();return pUn();} if(pk()?.k==='-'){bm();return -pUn();} return pPrim(); };
+  const pPrim = () => {
+    const t = bm(); if (!t) throw new Error('EOF');
+    if (t.k==='num') return t.v;
+    if (t.k==='(') { const v = pTern(); if (bm()?.k!==')') throw new Error('Expected )'); return v; }
+    if (t.k==='id') {
+      if (pk()?.k==='(') { bm(); const args=[]; if(pk()?.k!==')'){ while(true){ args.push(pTern()); if(pk()?.k===',') bm(); else break; } } if(bm()?.k!==')') throw new Error('Expected )'); const fn={abs:Math.abs,sqrt:x=>Math.sqrt(Math.max(0,x)),sin:Math.sin,cos:Math.cos,tan:Math.tan,min:Math.min,max:Math.max,pow:Math.pow,clamp:(x,a,b)=>Math.max(a,Math.min(b,x))}[t.v]; return fn?fn(...args):0; }
+      return t.v==='PI'?Math.PI:t.v==='TAU'?Math.PI*2:(vars[t.v]??0);
+    }
+    throw new Error('Bad token');
+  };
+  const v = pTern(); return Number.isFinite(v) ? v : 0;
+}
+function evalTable1DOffline(pts, x) { if (!pts||!pts.length) return 0; if (x<=pts[0][0]||pts.length===1) return pts[0][1]; const last=pts.length-1; if (x>=pts[last][0]) return pts[last][1]; let lo=0,hi=last; while(lo+1<hi){ const m=(lo+hi)>>1; if(pts[m][0]<=x) lo=m; else hi=m; } return pts[lo][1] + (pts[hi][1]-pts[lo][1])*((x-pts[lo][0])/Math.max(pts[hi][0]-pts[lo][0],1e-12)); }
+async function parseUxmlOffline(name, buf, targetUnit) {
+  const txt = new TextDecoder().decode(buf); if (!/<UXML\b/i.test(txt)) return { ok:false, diags:[{sev:'err',code:'UXML_ROOT',msg:'Expected <UXML> root.'}] };
+  const pA = t => { const a={}; const r=/([A-Za-z_:][A-Za-z0-9_:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g; let m; while((m=r.exec(t||''))!==null) a[m[1]]=unescXml(m[2]??m[3]??''); return a; };
+  const rArr = tag => { const m=txt.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`,'i')); if(!m) return []; const o=[]; const r=/<Item\b([^>]*?)\/>/gi; let x; while((x=r.exec(m[1]))!==null){ const a=pA(x[1]); if(a.data) o.push(JSON.parse(a.data)); } return o; };
+  const comps=rArr('Components'), ancs=rArr('Anchors'), sc=0.001/UNIT_TO_M[targetUnit];
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,fc=0; ancs.forEach(a=>{ if(a.point){ if(a.point.x<minX)minX=a.point.x; if(a.point.x>maxX)maxX=a.point.x; if(a.point.y<minY)minY=a.point.y; if(a.point.y>maxY)maxY=a.point.y; fc++; } });
+  const cX=fc?(minX+maxX)/2:0, cY=fc?(minY+maxY)/2:0, toS=p=>[r3((p.x-cX)*sc),r3((p.y-cY)*sc),0], aByC=new Map(); ancs.forEach(a=>{ if(!aByC.has(a.componentId)) aByC.set(a.componentId,[]); aByC.get(a.componentId).push(a); });
+  const findA=(cid,...rs)=>{ const l=aByC.get(cid)||[]; for(const r of rs){ const h=l.find(x=>String(x.role).toUpperCase()===r && x.point); if(h) return toS(h.point); } return null; };
+  const sha=await sha256Hex(buf), ns=sha.slice(0,6), rootId='ux_root_'+ns;
+  const mats=[{id:'ux_pipe_'+ns,preset:'steel',color:'#1e3a5f',metalness:0.5,roughness:0.32,opacity:0.96,flow_stripe:true,flow_speed:1.4,flow_color:'#38bdf8'},{id:'ux_vlv_'+ns,preset:'steel',color:'#f59e0b',metalness:0.65,roughness:0.28,opacity:1},{id:'ux_sup_'+ns,preset:'steel',color:'#10b981',metalness:0.55,roughness:0.38,opacity:1},{id:'ux_shl_'+ns,preset:'steel',color:'#94a3b8',metalness:0.55,roughness:0.38,opacity:0.46},{id:'ux_unk_'+ns,preset:'glass',color:'#f97316',metalness:0.1,roughness:0.4,opacity:0.45}];
+  const nodes=[{id:rootId,parent_id:null,name:'UXML: '+name,kind:'group',position:[0,0,0],rotation_deg:[0,0,0],scale:[1,1,1],visible:true}], anns=[], counts={}, diags=[]; const bump=k=>counts[k]=(counts[k]||0)+1;
+  comps.forEach((c,ci)=>{
+    const t=String(c.normalizedType||c.type||'UNKNOWN').toUpperCase().replace(/_/g,'-'), nid='ux_'+ci+'_'+ns, p1=findA(c.id,'EP1'), p2=findA(c.id,'EP2'), cp=findA(c.id,'CP'), pos=findA(c.id,'POS','SUPPORT_POINT');
+    if ((t==='PIPE'||t==='ELBOW') && p1 && p2) { nodes.push({id:nid,parent_id:rootId,name:c.name||c.id,kind:'tube',material_id:'ux_pipe_'+ns,position:[0,0,0],rotation_deg:[0,0,0],scale:[1,1,1],visible:true,geom:{radius:0.11,corner_mode:'fillet_elbow',bend_radius:t==='ELBOW'?0.25:0,points:cp?[p1,cp,p2]:[p1,p2]}}); bump(t); }
+    else if (t.includes('VALVE') && (p1||pos)) { const m=p1&&p2?[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2,0]:(pos||p1); nodes.push({id:nid,parent_id:rootId,name:c.name||c.id,kind:'box',material_id:'ux_vlv_'+ns,position:m,rotation_deg:[0,0,0],scale:[1,1,1],visible:true,geom:{width:0.42,height:0.32,depth:0.3}}); anns.push({id:'an_'+nid,kind:'label',text:c.name||c.id,anchor:m,offset_px:[0,-26]}); bump('VALVE'); }
+    else if (t==='SUPPORT' && (pos||p1)) { const p=pos||p1; nodes.push({id:nid,parent_id:rootId,name:c.name||c.id,kind:'plate',material_id:'ux_sup_'+ns,position:[p[0],r3(p[1]-0.18),0],rotation_deg:[0,0,0],scale:[1,1,1],visible:true,geom:{width:0.28,height:0.18,depth:0.24}}); bump('SUPPORT'); }
+    else if (t.startsWith('VESSEL')) { nodes.push({id:nid,parent_id:rootId,name:c.name||c.id,kind:'capsule',material_id:'ux_shl_'+ns,position:pos||[0,0,0],rotation_deg:[0,0,90],scale:[1,1,1],visible:true,clippable:true,geom:{radius:0.9,length:3.2}}); bump('EQUIPMENT'); }
+    else { nodes.push({id:nid,parent_id:rootId,name:`[PROXY:${c.type}]`,kind:'box',material_id:'ux_unk_'+ns,position:pos||p1||[0,0,0],rotation_deg:[0,0,0],scale:[1,1,1],visible:true,geom:{width:0.35,height:0.35,depth:0.35}}); diags.push({sev:'warn',code:'UXML_UNKNOWN_PROXY',msg:`Unmapped '${c.id}' proxy.`}); bump('UNKNOWN_PROXY'); }
+  });
+  diags.push({sev:'info',code:'UXML_OK',msg:`Parsed ${comps.length} UXML entities.`});
+  return { ok:true, isUxmlSubtree:true, asset:{id:'uxml_'+ns,format:'uxml',source_filename:name,source_sha256:sha,source_unit:'mm',unit_source:'file_header',scale_to_scene:sc,schema_tag:'UXML/uxml-topology-v1',tessellation_status:'TOPOLOGY_NATIVE_NODES',provenance:'EXTERNAL_REFERENCE'}, subtree:{rootId,materials:mats,nodes,annotations:anns}, diags };
+}
+
+// ---------------- Easing & Seeded PRNG ----------------
+function ease(kind, tRaw) {
+  const t = Math.max(0, Math.min(1, tRaw));
+  if (kind === 'step') return t >= 1 ? 1 : 0;
+  if (kind === 'smoothstep') return t * t * (3 - 2 * t);
+  if (kind === 'ease_in_cubic') return t * t * t;
+  if (kind === 'ease_out_cubic') return 1 - Math.pow(1 - t, 3);
+  if (kind === 'ease_in_out_cubic') return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  if (kind === 'spring_damped') return (t <= 0 || t >= 1) ? t : 1 - Math.exp(-6 * t) * Math.cos(10 * t);
+  return t;
+}
+
+class Rng {
+  constructor(seed) { this.s = (seed >>> 0) || 123456789; }
+  next() { let x = this.s; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.s = x >>> 0; return this.s / 4294967296; }
+  range(a, b) { return a + (b - a) * this.next(); }
+}
+
+class AudioSynth {
+  constructor() { this.ctx = null; this.buf = null; this.nodes = new Map(); this.alarms = new Map(); }
+  unlock() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      this.ctx = new AC();
+      const len = this.ctx.sampleRate * 2;
+      this.buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = this.buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  }
+  update(cues, params, enabled) {
+    if (!enabled) { this.mute(); return; }
+    this.unlock(); if (!this.ctx || !this.buf) return;
+    for (const c of (cues || [])) {
+      const v = params[c.param_id] ?? 0;
+      const u = Math.max(0, Math.min(1, (v - c.min_val) / Math.max(c.max_val - c.min_val, 1e-6)));
+      if (c.kind === 'tone_alarm') {
+        const hi = u > 0.05;
+        if (hi && !this.alarms.get(c.id)) {
+          const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(c.freq_hz || 880, this.ctx.currentTime);
+          g.gain.setValueAtTime(c.gain, this.ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.45);
+          osc.connect(g).connect(this.ctx.destination); osc.start(); osc.stop(this.ctx.currentTime + 0.46);
+        }
+        this.alarms.set(c.id, hi); continue;
+      }
+      if (!this.nodes.has(c.id)) {
+        const src = this.ctx.createBufferSource(); src.buffer = this.buf; src.loop = true;
+        const f = this.ctx.createBiquadFilter(); f.type = c.kind === 'noise_rumble' ? 'lowpass' : 'bandpass'; f.frequency.value = c.freq_hz || (c.kind === 'noise_rumble' ? 190 : 2200);
+        const g = this.ctx.createGain(); g.gain.value = 0; src.connect(f).connect(g).connect(this.ctx.destination); src.start();
+        this.nodes.set(c.id, g);
+      }
+      this.nodes.get(c.id).gain.setTargetAtTime(u * c.gain, this.ctx.currentTime, 0.08);
+    }
+  }
+  mute() { if (!this.ctx) return; for (const g of this.nodes.values()) g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05); }
+}
+
+// ---------------- Studio State ----------------
+const state = {
+  scene: null,
+  undoStack: [],
+  redoStack: [],
+  assetStore: new Map(),
+  tab: 'controls',
+  playing: true,
+  speed: 1.0,
+  snap: true,
+  cameraTour: true,
+  showLabels: true,
+  showTracks: true,
+  audioEnabled: false,
+  cutawayPeel: 0.72,
+  selectedNodeId: null,
+  selectedKf: null,
+  nodeOverrides: {},
+  simTime: 0,
+  accum: 0,
+  params: {},
+  limits: {},
+  overrides: new Map(),
+  ruleRt: [],
+  camPos: [0, 0.6, 12],
+  camTgt: [0, 0, 0],
+  particles: [],
+  emitAcc: [],
+  rng: new Rng(1),
+  errors: [],
+  editorText: '',
+  importDiags: [],
+  lastImport: null,
+  needsImportUnit: false,
+  importUnitOverride: '',
+  pendingImportFile: null,
+  nodeHits: [],
+  viewTf: { cx: 0, cy: 0, scale: 50, w: 800, h: 500 },
+  dragNode: null,
+  dragLabel: null,
+  dragKf: null,
+  selectedMaterialId: null, showCaptions: true, explodeFactor: 0, explodeOverride: null, capFill: true, capHatch: true, capColor: '#f97316', aiJson: JSON.stringify(SAMPLE_DUAL_MACRO_ASM, null, 2), aiDiags: [], aiStatus: '', audio: new AudioSynth()
+};
+
+function pushUndo() {
+  if (!state.scene) return;
+  state.undoStack.push(clone(state.scene));
+  if (state.undoStack.length > 40) state.undoStack.shift();
+  state.redoStack = [];
+  syncUndoBtns();
+}
+function syncUndoBtns() {
+  document.getElementById('undoBtn').disabled = state.undoStack.length === 0;
+  document.getElementById('redoBtn').disabled = state.redoStack.length === 0;
+}
+function mutate(fn) {
+  if (!state.scene) return;
+  const draft = clone(state.scene);
+  fn(draft);
+  const errs = validateIr(draft);
+  if (errs.length) { state.errors = errs; renderPanel(); return false; }
+  pushUndo();
+  state.scene = draft;
+  state.editorText = JSON.stringify(draft, null, 2);
+  state.errors = [];
+  renderPanel();
+  renderTimelineLanes();
+  return true;
+}
+
+function loadScene(raw, clearUndo = true) {
+  const errs = validateIr(raw);
+  if (errs.length) { state.errors = errs; renderPanel(); return false; }
+  if (!clearUndo) pushUndo(); else { state.undoStack = []; state.redoStack = []; syncUndoBtns(); }
+  state.scene = clone(raw);
+  state.errors = [];
+  state.editorText = JSON.stringify(state.scene, null, 2);
+  state.selectedNodeId = state.scene.nodes[0]?.id ?? null;
+  state.selectedKf = null;
+  resetSim();
+  document.getElementById('hudTitle').textContent = state.scene.title;
+  document.getElementById('hudScope').textContent = state.scene.scope_notice;
+  document.getElementById('scrub').max = String(state.scene.solver.duration_s);
+  const pb = document.getElementById('provBadge');
+  pb.textContent = state.scene.provenance.replaceAll('_', ' ');
+  pb.style.display = state.scene.provenance === 'USER_AUTHORED' ? 'none' : 'inline-block';
+  renderPanel();
+  renderTimelineLanes();
+  return true;
+}
+
+function resetSim() {
+  const s = state.scene;
+  state.simTime = 0; state.accum = 0;
+  state.overrides.clear(); state.nodeOverrides = {};
+  state.params = {}; state.limits = {};
+  s.params.forEach(p => { state.params[p.id] = p.value; state.limits[p.id] = [p.min, p.max]; });
+  state.ruleRt = s.rules.map(() => ({ st: 0, out: 0 }));
+  state.camPos = [...s.camera.position]; state.camTgt = [...s.camera.target];
+  state.particles = []; state.emitAcc = s.emitters.map(() => 0);
+  state.rng = new Rng(s.solver.rng_seed);
+}
+
+function evalTrack(tr, t) {
+  const kfs = tr.keyframes;
+  if (!kfs || !kfs.length) return null;
+  if (t <= kfs[0].t || kfs.length === 1) return kfs[0].v;
+  const last = kfs[kfs.length - 1];
+  if (t >= last.t) return last.v;
+  let i = 0;
+  while (i < kfs.length - 2 && kfs[i + 1].t < t) i++;
+  const a = kfs[i], b = kfs[i + 1];
+  const u = ease(b.ease, (t - a.t) / Math.max(b.t - a.t, 1e-9));
+  if (tr.value_type === 'vec3') return [a.v[0]+(b.v[0]-a.v[0])*u, a.v[1]+(b.v[1]-a.v[1])*u, a.v[2]+(b.v[2]-a.v[2])*u];
+  return a.v + (b.v - a.v) * u;
+}
+
+function applyTracks() {
+  state.nodeOverrides = {};
+  (state.scene.timeline.tracks || []).forEach(tr => {
+    if (tr.target === 'camera.position') { const v = evalTrack(tr, state.simTime); if (v) state.camPos = v; }
+    else if (tr.target === 'camera.target') { const v = evalTrack(tr, state.simTime); if (v) state.camTgt = v; }
+    else if (tr.target.startsWith('param.')) {
+      const id = tr.target.slice(6);
+      if (!state.overrides.has(id)) {
+        const v = evalTrack(tr, state.simTime);
+        if (v !== null) { const [lo, hi] = state.limits[id] || [-1e9, 1e9]; state.params[id] = Math.max(lo, Math.min(hi, v)); }
+      }
+    } else if (tr.target.startsWith('node.')) {
+      const [nid, field] = tr.target.slice(5).split('.');
+      const v = evalTrack(tr, state.simTime);
+      if (v) { (state.nodeOverrides[nid] = state.nodeOverrides[nid] || {})[field] = v; }
+    }
+  });
+}
+
+function stepFixed(dt) {
+  const s = state.scene;
+  state.simTime += dt;
+  if (s.solver.loop && state.simTime >= s.solver.duration_s) state.simTime -= s.solver.duration_s;
+  if (!s.solver.loop && state.simTime > s.solver.duration_s) state.simTime = s.solver.duration_s;
+  applyTracks();
+  for (const [k, v] of state.overrides.entries()) state.params[k] = v;
+  s.rules.forEach((r, idx) => {
+    const rt = state.ruleRt[idx];
+    if (r.kind === 'threshold_hysteresis') {
+      const x = state.params[r.input_param] ?? 0;
+      if (rt.st === 0 && x >= r.set_high) rt.st = 1;
+      else if (rt.st === 1) { rt.out = Math.min(1, rt.out + dt / Math.max(r.open_time_s || 0.2, 1e-4)); if (rt.out >= 1) rt.st = 2; }
+      else if (rt.st === 2) { rt.out = 1; if (x <= r.reset_low) rt.st = 3; }
+      else if (rt.st === 3) { rt.out = Math.max(0, rt.out - dt / Math.max(r.close_time_s || 0.4, 1e-4)); if (rt.out <= 0) rt.st = 0; }
+      state.params[r.output_param] = rt.out;
+      if (r.state_param) state.params[r.state_param] = rt.st;
+    } else if (r.kind === 'linear_map') {
+      const x = state.params[r.input_param] ?? 0;
+      const u = Math.max(0, Math.min(1, (x - (r.in_min ?? 0)) / Math.max(Math.abs((r.in_max ?? 1) - (r.in_min ?? 0)), 1e-9)));
+      state.params[r.output_param] = (r.out_min ?? 0) + ((r.out_max ?? 1) - (r.out_min ?? 0)) * u;
+    } else if (r.kind === 'clamp') {
+      state.params[r.output_param] = Math.max(r.out_min ?? 0, Math.min(r.out_max ?? 1, state.params[r.input_param] ?? 0));
+    } else if (r.kind === 'sine_wave') {
+      state.params[r.output_param] = (r.bias ?? 0) + (r.amplitude ?? 1) * Math.sin(2 * Math.PI * (r.frequency_hz ?? 0.5) * state.simTime);
+    } else if (r.kind === 'integrator_balance') {
+      const cur = state.params[r.output_param] ?? 0;
+      const [lo, hi] = state.limits[r.output_param] || [-1e9, 1e9];
+      state.params[r.output_param] = Math.max(lo, Math.min(hi, cur + (r.gain ?? 1) * ((state.params[r.inlet_param] ?? 0) - (state.params[r.outlet_param] ?? 0) - (state.params[r.relief_param] ?? 0)) * dt));
+    }
+  });
+  const cap = s.solver.particle_capacity;
+  s.emitters.forEach((em, ei) => {
+    const rs = em.rate_param ? Math.max(0, state.params[em.rate_param] ?? 0) : 1;
+    const ss = em.speed_param ? Math.max(0, state.params[em.speed_param] ?? 0) : 1;
+    state.emitAcc[ei] = (state.emitAcc[ei] || 0) + em.rate_per_s * rs * dt;
+    const n = Math.floor(state.emitAcc[ei]); state.emitAcc[ei] -= n;
+    for (let k = 0; k < n; k++) {
+      if (state.particles.length >= cap) state.particles.shift();
+      const jit = em.jitter || [0,0,0], dlen = Math.hypot(em.direction[0], em.direction[1]) || 1, sr = (em.spread_deg * Math.PI / 180) * 0.5;
+      let dx = em.direction[0]/dlen + state.rng.range(-sr,sr), dy = em.direction[1]/dlen + state.rng.range(-sr,sr);
+      const dn = Math.hypot(dx,dy) || 1; dx/=dn; dy/=dn;
+      const spd = state.rng.range(em.speed_min, Math.max(em.speed_min, em.speed_max)) * ss;
+      state.particles.push({ x: em.origin[0]+state.rng.range(-jit[0],jit[0]), y: em.origin[1]+state.rng.range(-jit[1],jit[1]), vx: dx*spd, vy: dy*spd, gx: em.gravity[0], gy: em.gravity[1], drag: em.drag, life: em.life_s, age: 0, size: em.size, color: em.color, phase: em.phase_id });
+    }
+  });
+  const next = [];
+  for (const p of state.particles) {
+    p.age += dt; if (p.age >= p.life) continue;
+    const df = Math.max(0, 1 - p.drag * dt);
+    p.vx = (p.vx + p.gx * dt) * df; p.vy = (p.vy + p.gy * dt) * df;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    let dead = false;
+    for (const c of s.colliders) {
+      if (c.kind === 'box_bounce') {
+        const dx = p.x - c.center[0], dy = p.y - c.center[1];
+        if (Math.abs(dx) <= c.half_extents[0] && Math.abs(dy) <= c.half_extents[1]) {
+          p.x = c.center[0] + Math.sign(dx || 1) * c.half_extents[0]; p.vx = -p.vx * c.restitution;
+        }
+      } else if (c.kind === 'floor_plane') {
+        const yf = c.y_floor ?? c.center[1];
+        if (p.y < yf) { p.y = yf; p.vy = -p.vy * c.restitution; }
+      } else if (c.kind === 'kill_outside') {
+        if (Math.abs(p.x - c.center[0]) > c.half_extents[0] || Math.abs(p.y - c.center[1]) > c.half_extents[1]) { dead = true; break; }
+      }
+    }
+    if (!dead) next.push(p);
+  }
+  state.particles = next;
+}
+
+// ---------------- 2.5D Canvas Renderer + Imported GLB/DXF/STEP ----------------
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const svg = document.getElementById('svg');
+
+function resolveWorldNode(node, byId, expF, d=0){ const ov=state.nodeOverrides[node.id]||{}, lp=ov.position||node.position, lr=ov.rotation_deg||node.rotation_deg, ls=ov.scale||node.scale, ev=node.explode_vector||[0,0,0]; let lx=lp[0]+ev[0]*expF, ly=lp[1]+ev[1]*expF, lz=lp[2]+ev[2]*expF, rz=lr[2]||0, sx=ls[0], sy=ls[1]; if(node.parent_id&&byId.has(node.parent_id)&&d<12){ const pw=resolveWorldNode(byId.get(node.parent_id),byId,expF,d+1); lx+=pw.pos[0]; ly+=pw.pos[1]; lz+=pw.pos[2]; rz+=pw.rot[2]||0; sx*=pw.scl[0]; sy*=pw.scl[1]; } return {pos:[lx,ly,lz],rot:[lr[0]||0,lr[1]||0,rz],scl:[sx,sy,ls[2]]}; }
+function render() {
+  const stage = document.getElementById('stage');
+  const w = stage.clientWidth, h = stage.clientHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, w, h);
+  const s = state.scene; if (!s) return;
+
+  const useTour = state.cameraTour && s.timeline.tracks.some(t => t.target.startsWith('camera.'));
+  const cx = useTour ? state.camTgt[0] : s.camera.target[0];
+  const cy = useTour ? state.camTgt[1] : s.camera.target[1];
+  const camZ = useTour ? Math.max(5.5, state.camPos[2]) : Math.max(6, s.camera.position[2]);
+  const scale = Math.min(w, h) * 0.9 / (camZ * 0.72);
+  state.viewTf = { cx, cy, scale, w, h };
+  const toX = x => w * 0.5 + (x - cx) * scale;
+  const toY = y => h * 0.52 - (y - cy) * scale;
+
+  // Grid
+  ctx.strokeStyle = 'rgba(51,65,85,0.28)'; ctx.lineWidth = 1;
+  for (let gx = -12; gx <= 12; gx++) { const sx = toX(gx); ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke(); }
+  for (let gy = -6; gy <= 6; gy++) { const sy = toY(gy); ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke(); }
+
+  const mats = Object.fromEntries(s.materials.map(m => [m.id, m])), nodeById = new Map(s.nodes.map(n=>[n.id,n])), expF = state.explodeOverride!==null?state.explodeOverride:state.explodeFactor;
+  state.nodeHits = [];
+  const drawNode = (n, pass) => {
+    if (!n.visible || n.kind === 'group') return;
+    const isShell = n.kind === 'capsule' || n.kind === 'revolve_profile', isFluid = n.kind === 'fluid_volume';
+    if (pass === 'shell_bg' && !isShell) return;
+    if (pass === 'fluid' && !isFluid) return;
+    if (pass === 'solid' && (isShell || isFluid)) return;
+    if (pass === 'shell_rim' && !isShell) return;
+    const wld = resolveWorldNode(n, nodeById, expF), pos = wld.pos, rot = wld.rot, scl = wld.scl;
+    const m = mats[n.material_id] || { color: '#94a3b8', opacity: 1, preset: 'steel' };
+    const g = n.geom || {};
+    const x = toX(pos[0]), y = toY(pos[1]);
+    ctx.save();
+
+    let hitW = 40, hitH = 40;
+    if (n.kind === 'revolve_profile') { const pr=Array.isArray(g.profile)&&g.profile.length>=2?g.profile:[[0.2,-1],[0.8,0],[0.8,1]]; ctx.beginPath(); pr.forEach((p,i)=>{ const px=x+p[0]*scl[0]*scale, py=y-p[1]*scl[1]*scale; i?ctx.lineTo(px,py):ctx.moveTo(px,py); }); for(let i=pr.length-1;i>=0;i--) ctx.lineTo(x-pr[i][0]*scl[0]*scale, y-pr[i][1]*scl[1]*scale); ctx.closePath(); if(pass==='shell_bg'){ctx.fillStyle='#0f172a';ctx.fill();} else { ctx.lineWidth=6; ctx.strokeStyle=state.capFill?state.capColor:'#64748b'; ctx.stroke(); ctx.lineWidth=1.8; ctx.strokeStyle='#cbd5e1'; ctx.stroke(); } hitW=120; hitH=180; } else if (n.kind === 'extrude_profile') { const sh=Array.isArray(g.shape)&&g.shape.length>=3?g.shape:[[-0.5,-0.5],[0.5,-0.5],[0.5,0.5],[-0.5,0.5]]; ctx.beginPath(); sh.forEach((p,i)=>{ const px=x+p[0]*scl[0]*scale, py=y-p[1]*scl[1]*scale*0.35; i?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.closePath(); ctx.fillStyle=m.color; ctx.fill(); ctx.strokeStyle='#cbd5e1'; ctx.stroke(); hitW=70; hitH=30; } else if (n.kind === 'tube') { const pts=Array.isArray(g.points)&&g.points.length>=2?g.points:[[-2,0,0],[2,0,0]], pw=Math.max(5,(g.radius||0.2)*2*scale); ctx.lineCap='round'; ctx.lineJoin='round'; ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(toX(pos[0]+p[0]*scl[0]),toY(pos[1]+p[1]*scl[1])):ctx.moveTo(toX(pos[0]+p[0]*scl[0]),toY(pos[1]+p[1]*scl[1]))); ctx.strokeStyle=m.color; ctx.lineWidth=pw; ctx.stroke(); if(m.flow_stripe){ ctx.save(); ctx.strokeStyle=m.flow_color||'#38bdf8'; ctx.lineWidth=Math.max(3,pw*0.4); ctx.setLineDash([12,16]); ctx.lineDashOffset=-state.simTime*(m.flow_speed??1.4)*38; ctx.stroke(); ctx.restore(); } hitW=90; hitH=50; } else if (n.kind === 'capsule') {
+      const horiz = Math.abs(rot[2] || 0) > 45 && Math.abs(rot[2] || 0) < 135;
+      const r = (g.radius || 1.4) * scale * scl[0], L = (g.length || 3.8) * scale * scl[1];
+      const ww = horiz ? L + 2 * r : 2 * r, hh = horiz ? 2 * r : L + 2 * r;
+      hitW = ww; hitH = hh;
+      ctx.beginPath(); ctx.roundRect(x - ww/2, y - hh/2, ww, hh, Math.min(ww, hh) * 0.48);
+      if (pass === 'shell_bg') {
+        const grad = ctx.createLinearGradient(0, y - hh/2, 0, y + hh/2);
+        grad.addColorStop(0, '#1e293b'); grad.addColorStop(0.5, '#0f172a'); grad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = grad; ctx.fill();
+      } else {
+        ctx.lineWidth = 6; ctx.strokeStyle = '#64748b'; ctx.stroke();
+        ctx.lineWidth = 2; ctx.strokeStyle = state.selectedNodeId === n.id ? '#38bdf8' : '#cbd5e1'; ctx.stroke();
+        if (state.cutawayPeel < 0.99) { ctx.fillStyle = `rgba(148,163,184,${(1 - state.cutawayPeel) * 0.8})`; ctx.fill(); }
+      }
+    } else if (n.kind === 'cylinder') {
+      const horiz = Math.abs(rot[2] || 0) > 45 && Math.abs(rot[2] || 0) < 135;
+      const r = (g.radius || 0.28) * scale, hh = (g.height || 1.2) * scale;
+      hitW = horiz ? hh : 2*r; hitH = horiz ? 2*r : hh;
+      ctx.fillStyle = m.color; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.4;
+      ctx.fillRect(x - hitW/2, y - hitH/2, hitW, hitH); ctx.strokeRect(x - hitW/2, y - hitH/2, hitW, hitH);
+    } else if (n.kind === 'plate' || n.kind === 'box') {
+      const ww = (g.width || scl[0] || 0.35) * scale, hh = (g.height || scl[1] || 1.0) * scale;
+      hitW = Math.max(22, ww); hitH = Math.max(22, hh);
+      ctx.translate(x, y); ctx.rotate(-(rot[2] || 0) * Math.PI / 180);
+      let fill = m.color;
+      if (n.bindings && n.bindings.emissive_param) {
+        const ev = Math.max(0, Math.min(1, state.params[n.bindings.emissive_param] ?? 0));
+        ctx.shadowColor = m.emissive || m.color; ctx.shadowBlur = ev * 24;
+        fill = ev > 0.1 ? (m.emissive || '#ef4444') : '#450a0a';
+      }
+      ctx.fillStyle = fill; ctx.fillRect(-ww/2, -hh/2, ww, hh);
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.4; ctx.strokeRect(-ww/2, -hh/2, ww, hh);
+    } else if (n.kind === 'torus') {
+      const r = (g.radius || 0.7) * scale; hitW = hitH = r * 2.2;
+      ctx.strokeStyle = m.color; ctx.lineWidth = Math.max(4, (g.tube || 0.15) * scale * 2);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    } else if (n.kind === 'mesh_grid') {
+      const ww = (g.width || 0.5) * scale, hh = (g.height || 1.0) * scale;
+      hitW = ww; hitH = hh;
+      const x0 = x - ww/2, y0 = y - hh/2;
+      ctx.fillStyle = 'rgba(71,85,105,0.45)'; ctx.fillRect(x0, y0, ww, hh);
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1;
+      for (let d = -hh; d < ww + hh; d += 8) {
+        ctx.beginPath(); ctx.moveTo(x0 + Math.max(0, d), y0 + Math.max(0, -d)); ctx.lineTo(x0 + Math.min(ww, d + hh), y0 + Math.min(hh, ww - d)); ctx.stroke();
+      }
+      ctx.strokeRect(x0, y0, ww, hh);
+    } else if (n.kind === 'coil') {
+      const r = (g.radius || 0.2) * scale;
+      const c = n.bindings && n.bindings.compress_param ? Math.max(0, Math.min(1, state.params[n.bindings.compress_param] ?? 0)) : 0;
+      const hh = (g.height || 0.65) * scale * (1 - 0.5 * c), turns = g.turns || 5;
+      hitW = r * 2.5; hitH = hh;
+      const yb = y + (g.height || 0.65) * scale * 0.5;
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.4; ctx.beginPath();
+      for (let i = 0; i <= turns * 2; i++) {
+        const px = x + (i % 2 === 0 ? -r : r), py = yb - (i / (turns * 2)) * hh;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    } else if (n.kind === 'fluid_volume') {
+      const ww = (g.width || 2) * scale, maxH = g.max_height || 2;
+      const frac = n.bindings && n.bindings.fill_param ? Math.max(0.02, Math.min(1, state.params[n.bindings.fill_param] ?? 0.4)) : 0.4;
+      const hh = frac * maxH * scale;
+      ctx.globalAlpha = m.opacity; ctx.fillStyle = m.color;
+      ctx.beginPath(); ctx.moveTo(x - ww/2, y);
+      for (let i = 0; i <= 24; i++) {
+        const u = i / 24;
+        ctx.lineTo(x - ww/2 + u * ww, y - hh + Math.sin(u * 10 + state.simTime * 3.6) * 2.8);
+      }
+      ctx.lineTo(x + ww/2, y); ctx.closePath(); ctx.fill();
+      hitW = ww; hitH = hh;
+    } else if (n.kind === 'imported_mesh') {
+      const bundle = state.assetStore.get(n.asset_id);
+      if (bundle) {
+        const bx = (bundle.bboxMax[0] - bundle.bboxMin[0]) * scale * scl[0];
+        const by = (bundle.bboxMax[1] - bundle.bboxMin[1]) * scale * scl[1];
+        hitW = Math.max(36, bx); hitH = Math.max(36, by);
+        const rad = -(rot[2] || 0) * Math.PI / 180;
+        const cR = Math.cos(rad), sR = Math.sin(rad);
+        const proj = (px, py) => {
+          const rx = px * scl[0], ry = py * scl[1];
+          return [toX(pos[0] + rx * cR - ry * sR), toY(pos[1] + rx * sR + ry * cR)];
+        };
+        // GLB / DXF 3DFACE triangles (shaded translucent + edge outline)
+        if (bundle.positions.length >= 9) {
+          const P = bundle.positions, I = bundle.indices;
+          const cnt = I ? I.length : P.length / 3;
+          ctx.fillStyle = 'rgba(56,189,248,0.22)';
+          ctx.strokeStyle = state.selectedNodeId === n.id ? '#38bdf8' : 'rgba(148,163,184,0.65)';
+          ctx.lineWidth = 0.9;
+          for (let k = 0; k + 2 < cnt; k += 3) {
+            const a = (I ? I[k] : k) * 3, b = (I ? I[k+1] : k+1) * 3, c = (I ? I[k+2] : k+2) * 3;
+            const [ax,ay] = proj(P[a], P[a+1]), [bx2,by2] = proj(P[b], P[b+1]), [cx2,cy2] = proj(P[c], P[c+1]);
+            ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx2,by2); ctx.lineTo(cx2,cy2); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+          }
+        }
+        // DXF line segments
+        if (bundle.lines.length >= 6) {
+          const L = bundle.lines;
+          ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (let k = 0; k + 5 < L.length; k += 6) {
+            const [x0,y0] = proj(L[k], L[k+1]), [x1,y1] = proj(L[k+3], L[k+4]);
+            ctx.moveTo(x0,y0); ctx.lineTo(x1,y1);
+          }
+          ctx.stroke();
+        }
+        // STEP CARTESIAN_POINT cloud
+        if (bundle.points.length >= 3) {
+          const Q = bundle.points;
+          ctx.fillStyle = '#fbbf24';
+          for (let k = 0; k + 2 < Q.length; k += 3) {
+            const [px,py] = proj(Q[k], Q[k+1]);
+            ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+    }
+    ctx.restore();
+
+    // Selection gizmo crosshair
+    if (pass === 'solid' || pass === 'shell_rim' || pass === 'fluid') {
+      if (state.selectedNodeId === n.id) {
+        ctx.save();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.4; ctx.setLineDash([4,3]);
+        ctx.strokeRect(x - hitW/2 - 4, y - hitH/2 - 4, hitW + 8, hitH + 8);
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x + 10, y); ctx.moveTo(x, y - 10); ctx.lineTo(x, y + 10); ctx.stroke();
+        ctx.restore();
+      }
+      state.nodeHits.push({ id: n.id, x, y, hw: hitW * 0.5, hh: hitH * 0.5 });
+    }
+  };
+
+  s.nodes.forEach(n => drawNode(n, 'shell_bg'));
+  s.nodes.forEach(n => drawNode(n, 'fluid'));
+  for (const p of state.particles) {
+    const alpha = Math.max(0, 1 - p.age / p.life);
+    const rad = Math.max(1.8, p.size * scale * (p.phase === 4 ? (1 + p.age * 1.8) : 0.65));
+    ctx.globalAlpha = p.phase === 4 ? alpha * 0.48 : alpha * 0.9;
+    ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(toX(p.x), toY(p.y), rad, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  s.nodes.forEach(n => drawNode(n, 'solid'));
+  s.nodes.forEach(n => drawNode(n, 'shell_rim'));
+
+  // Crisp SVG Overlays (with draggable labels!)
+  if (!state.showLabels) { svg.innerHTML = ''; return; }
+  let markup = '';
+  for (const a of (s.annotations || [])) {
+    if (a.show_when_param && (state.params[a.show_when_param] ?? 0) < (a.show_threshold ?? 0.5)) continue;
+    const ax = toX(a.anchor[0]), ay = toY(a.anchor[1]);
+    const ox = (a.offset_px && a.offset_px[0]) || 0, oy = (a.offset_px && a.offset_px[1]) || -28;
+    const lx = ax + ox, ly = ay + oy;
+    if (a.kind === 'pid_link' && a.anchor_end) {
+      const ex = toX(a.anchor_end[0]), ey = toY(a.anchor_end[1]);
+      const mx = (ax+ex)/2, my = (ay+ey)/2;
+      markup += `<line x1="${ax}" y1="${ay}" x2="${ex}" y2="${ey}" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="5,4"/>`
+        + `<circle cx="${mx}" cy="${my}" r="13" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.4"/>`
+        + `<text x="${mx}" y="${my+3.5}" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="700">${a.text||''}</text>`;
+    } else if (a.kind === 'badge') {
+      const col = a.color || '#dc2626';
+      markup += `<line x1="${ax}" y1="${ay}" x2="${lx}" y2="${ly}" stroke="${col}" stroke-width="1.4"/>`
+        + `<g class="drag-lbl" data-aid="${a.id}"><rect x="${lx-62}" y="${ly-12}" width="124" height="23" rx="5" fill="${col}"/>`
+        + `<text x="${lx}" y="${ly+3.5}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">${a.text||''}</text></g>`;
+    } else if (a.kind === 'gauge') {
+      const v = state.params[a.param_id] ?? 0, mn = a.min ?? 0, mx = a.max ?? 100, warn = a.warn_at ?? mx * 0.8;
+      const frac = Math.max(0, Math.min(1, (v - mn) / Math.max(mx - mn, 1e-6)));
+      const ang = (-135 + frac * 270) * Math.PI / 180, hot = v >= warn;
+      markup += `<line x1="${ax}" y1="${ay}" x2="${lx}" y2="${ly}" stroke="#64748b" stroke-width="1.2"/>`
+        + `<g class="drag-lbl" data-aid="${a.id}"><circle cx="${lx}" cy="${ly}" r="26" fill="#0f172a" stroke="${hot?'#ef4444':'#cbd5e1'}" stroke-width="2.2"/>`
+        + `<line x1="${lx}" y1="${ly}" x2="${lx+Math.sin(ang)*19}" y2="${ly-Math.cos(ang)*19}" stroke="${hot?'#ef4444':'#38bdf8'}" stroke-width="2.4" stroke-linecap="round"/>`
+        + `<circle cx="${lx}" cy="${ly}" r="3" fill="#f8fafc"/>`
+        + `<text x="${lx}" y="${ly+16}" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="700">${v.toFixed(1)} ${a.unit||''}</text>`
+        + `<text x="${lx}" y="${ly-31}" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-weight="700">${a.text||''}</text></g>`;
+    } else {
+      markup += `<line x1="${ax}" y1="${ay}" x2="${lx}" y2="${ly}" stroke="#94a3b8" stroke-width="1.1"/>`
+        + `<circle cx="${ax}" cy="${ay}" r="2.6" fill="#38bdf8"/>`
+        + `<g class="drag-lbl" data-aid="${a.id}"><rect x="${lx-55}" y="${ly-14}" width="110" height="26" fill="transparent"/>`
+        + `<text x="${lx}" y="${ly-3}" text-anchor="middle" fill="#f8fafc" font-size="10.5" font-weight="700">${a.text||''}</text>`
+        + (a.subtext ? `<text x="${lx}" y="${ly+9}" text-anchor="middle" fill="#94a3b8" font-size="9">${a.subtext}</text>` : '') + `</g>`;
+    }
+  }
+  svg.innerHTML = markup;
+}
+
+// ---------------- Drag-and-drop Canvas Nodes & SVG Labels ----------------
+const stageEl = document.getElementById('stage');
+stageEl.addEventListener('pointerdown', e => {
+  const lblGroup = e.target.closest && e.target.closest('.drag-lbl');
+  if (lblGroup) {
+    const aid = lblGroup.dataset.aid;
+    const ann = state.scene.annotations.find(a => a.id === aid);
+    if (ann) {
+      state.dragLabel = { id: aid, startX: e.clientX, startY: e.clientY, ox: (ann.offset_px && ann.offset_px[0]) || 0, oy: (ann.offset_px && ann.offset_px[1]) || -28 };
+      pushUndo();
+      e.preventDefault();
+      return;
+    }
+  }
+  if (e.target !== cv) return;
+  const rect = cv.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  // Hit test in reverse draw order (topmost non-shell first)
+  for (let i = state.nodeHits.length - 1; i >= 0; i--) {
+    const nh = state.nodeHits[i];
+    if (Math.abs(mx - nh.x) <= nh.hw && Math.abs(my - nh.y) <= nh.hh) {
+      state.selectedNodeId = nh.id;
+      const node = state.scene.nodes.find(n => n.id === nh.id);
+      if (node) {
+        pushUndo();
+        state.dragNode = { id: nh.id, startX: e.clientX, startY: e.clientY, origPos: [...node.position] };
+      }
+      if (state.tab === 'author') renderPanel();
+      return;
+    }
+  }
+  state.selectedNodeId = null;
+  if (state.tab === 'author') renderPanel();
+});
+
+window.addEventListener('pointermove', e => {
+  if (state.dragLabel) {
+    const ann = state.scene.annotations.find(a => a.id === state.dragLabel.id);
+    if (ann) ann.offset_px = [Math.round(state.dragLabel.ox + e.clientX - state.dragLabel.startX), Math.round(state.dragLabel.oy + e.clientY - state.dragLabel.startY)];
+    return;
+  }
+  if (state.dragNode) {
+    const node = state.scene.nodes.find(n => n.id === state.dragNode.id);
+    if (node) {
+      const sc = state.viewTf.scale || 50;
+      let nx = state.dragNode.origPos[0] + (e.clientX - state.dragNode.startX) / sc;
+      let ny = state.dragNode.origPos[1] - (e.clientY - state.dragNode.startY) / sc;
+      if (state.snap) { nx = Math.round(nx / 0.1) * 0.1; ny = Math.round(ny / 0.1) * 0.1; }
+      node.position = [r3(nx), r3(ny), node.position[2]];
+      state.editorText = JSON.stringify(state.scene, null, 2);
+      if (state.tab === 'author') {
+        const px = document.getElementById('edPosX'), py = document.getElementById('edPosY');
+        if (px) px.value = node.position[0];
+        if (py) py.value = node.position[1];
+      }
+    }
+    return;
+  }
+  if (state.dragKf) {
+    const rail = document.querySelector(`[data-rail="${state.dragKf.trackId}"]`);
+    if (!rail) return;
+    const rect = rail.getBoundingClientRect();
+    const dur = state.scene.solver.duration_s;
+    let nt = Math.max(0, Math.min(dur, ((e.clientX - rect.left) / Math.max(rect.width, 1)) * dur));
+    if (state.snap) nt = Math.round(nt / 0.05) * 0.05;
+    const tr = state.scene.timeline.tracks.find(t => t.id === state.dragKf.trackId);
+    if (!tr) return;
+    const kf = tr.keyframes[state.dragKf.idx];
+    if (!kf) return;
+    for (let i = 0; i < tr.keyframes.length; i++) {
+      if (i !== state.dragKf.idx && Math.abs(nt - tr.keyframes[i].t) < 0.025) nt = tr.keyframes[i].t + (nt >= tr.keyframes[i].t ? 0.03 : -0.03);
+    }
+    kf.t = Math.max(0, Math.min(dur, r3(nt)));
+    tr.keyframes.sort((a, b) => a.t - b.t);
+    state.dragKf.idx = tr.keyframes.indexOf(kf);
+    state.selectedKf = { trackId: tr.id, index: state.dragKf.idx };
+    applyTracks();
+    renderTimelineLanes();
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  if (state.dragNode || state.dragLabel || state.dragKf) {
+    state.dragNode = null; state.dragLabel = null; state.dragKf = null;
+    state.editorText = JSON.stringify(state.scene, null, 2);
+  }
+});
+
+// ---------------- Interactive Keyframe Timeline Lanes ----------------
+function addOrUpsertKf(target, vtype, value) {
+  mutate(d => {
+    let tr = d.timeline.tracks.find(x => x.target === target);
+    if (!tr) {
+      tr = { id: 'tr_' + (d.timeline.tracks.length + 1) + '_' + Math.floor(Math.random()*999), target, value_type: vtype, keyframes: [] };
+      d.timeline.tracks.push(tr);
+    }
+    const t = r3(state.simTime);
+    const hit = tr.keyframes.findIndex(k => Math.abs(k.t - t) < 0.03);
+    if (hit >= 0) tr.keyframes[hit].v = value;
+    else { tr.keyframes.push({ t, v: value, ease: 'ease_in_out_cubic' }); tr.keyframes.sort((a, b) => a.t - b.t); }
+  });
+}
+
+function renderTimelineLanes() {
+  const ed = document.getElementById('kfEditor');
+  ed.style.display = state.showTracks ? 'flex' : 'none';
+  if (!state.showTracks || !state.scene) return;
+  const dur = state.scene.solver.duration_s;
+  const lanes = document.getElementById('kfLanes');
+  const trs = state.scene.timeline.tracks || [];
+  if (!trs.length) {
+    lanes.innerHTML = `<div style="padding:7px 12px;color:#64748b;font-size:11px;">No tracks yet. Click + Cam KF or select a node &amp; click + Sel Node Pos KF.</div>`;
+  } else {
+    lanes.innerHTML = trs.map(tr => `
+      <div class="kf-lane">
+        <div class="kf-label"><span title="${tr.target}">${tr.target}</span><button data-deltr="${tr.id}" style="padding:0 4px;font-size:9px;border:0;background:transparent;color:#94a3b8;">✕</button></div>
+        <div class="kf-rail" data-rail="${tr.id}">
+          <div class="kf-head" style="left:${(state.simTime/dur)*100}%"></div>
+          ${tr.keyframes.map((kf, ki) => {
+            const sel = state.selectedKf && state.selectedKf.trackId === tr.id && state.selectedKf.index === ki;
+            return `<button class="kf-diamond ${sel?'sel':''}" data-kftr="${tr.id}" data-kfi="${ki}" title="${tr.target} @ ${kf.t.toFixed(2)}s (${kf.ease})" style="left:${(kf.t/dur)*100}%"></button>`;
+          }).join('')}
+        </div>
+      </div>`).join('');
+    lanes.querySelectorAll('[data-deltr]').forEach(b => b.onclick = () => mutate(d => { d.timeline.tracks = d.timeline.tracks.filter(x => x.id !== b.dataset.deltr); state.selectedKf = null; }));
+    lanes.querySelectorAll('[data-kftr]').forEach(b => b.onpointerdown = e => {
+      e.stopPropagation(); pushUndo();
+      state.selectedKf = { trackId: b.dataset.kftr, index: parseInt(b.dataset.kfi, 10) };
+      state.dragKf = { trackId: b.dataset.kftr, idx: parseInt(b.dataset.kfi, 10) };
+      renderTimelineLanes();
+    });
+    lanes.querySelectorAll('[data-rail]').forEach(r => r.onclick = e => {
+      if (e.target !== r) return;
+      const rect = r.getBoundingClientRect();
+      state.simTime = Math.max(0, Math.min(dur, ((e.clientX - rect.left) / rect.width) * dur));
+      applyTracks();
+    });
+  }
+  const inl = document.getElementById('kfInline');
+  const st = state.selectedKf ? trs.find(x => x.id === state.selectedKf.trackId) : null;
+  const kf = st ? st.keyframes[state.selectedKf.index] : null;
+  if (st && kf) {
+    inl.innerHTML = `<div style="display:flex;align-items:center;gap:5px;font:10px Consolas,monospace;">
+      <span style="color:#38bdf8">${st.target}</span>
+      t=<input id="kfTEd" type="number" step="0.05" value="${kf.t}" style="width:52px" class="inp"/>
+      <select id="kfEaseEd" style="font-size:10px;padding:2px 4px">${EASES.map(e => `<option ${kf.ease===e?'selected':''}>${e}</option>`).join('')}</select>
+      <button id="kfDelBtn" class="btn-danger" style="padding:2px 6px;font-size:10px" ${st.keyframes.length<=1?'disabled':''}>Del</button>
+    </div>`;
+    inl.querySelector('#kfTEd').onchange = e => mutate(d => { const t = d.timeline.tracks.find(x => x.id === st.id); if (t && t.keyframes[state.selectedKf.index]) { t.keyframes[state.selectedKf.index].t = Math.max(0, Math.min(dur, r3(parseFloat(e.target.value)||0))); t.keyframes.sort((a,b)=>a.t-b.t); } });
+    inl.querySelector('#kfEaseEd').onchange = e => mutate(d => { const t = d.timeline.tracks.find(x => x.id === st.id); if (t && t.keyframes[state.selectedKf.index]) t.keyframes[state.selectedKf.index].ease = e.target.value; });
+    inl.querySelector('#kfDelBtn').onclick = () => mutate(d => { const t = d.timeline.tracks.find(x => x.id === st.id); if (t && t.keyframes.length > 1) { t.keyframes.splice(state.selectedKf.index, 1); state.selectedKf = null; } });
+  } else inl.innerHTML = '';
+}
+
+// ---------------- Right Inspector Panel ----------------
+function renderPanel() {
+  const panel = document.getElementById('panel');
+  const s = state.scene; if (!s) return;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+
+  if (state.tab === 'controls') {
+    let html = `<div class="card" style="display:flex;flex-direction:column;gap:6px;">
+      <div class="row"><span>Camera Tour (Timeline)</span><input type="checkbox" id="chkTour" ${state.cameraTour?'checked':''}/></div>
+      <div class="row"><span>Labels &amp; Gauges</span><input type="checkbox" id="chkLbl" ${state.showLabels?'checked':''}/></div>
+      <div class="row"><span>Procedural Web Audio</span><input type="checkbox" id="chkAud" ${state.audioEnabled?'checked':''}/></div>
+      <div><div class="row"><span>Cutaway Peel</span><span class="mono">${Math.round(state.cutawayPeel*100)}%</span></div>
+      <input id="rngPeel" type="range" min="0" max="1" step="0.02" value="${state.cutawayPeel}" style="width:100%;accent-color:#38bdf8"/></div>
+    </div>`;
+    s.params.forEach(p => {
+      const v = state.params[p.id] ?? p.value;
+      if (p.control === 'toggle') html += `<div class="card row"><span>${p.label}</span><input type="checkbox" data-pid="${p.id}" ${v>=0.5?'checked':''}/></div>`;
+      else if (p.control === 'readonly') html += `<div class="ro"><span>${p.label}</span><span data-ro="${p.id}">${v.toFixed(2)} ${p.unit}</span></div>`;
+      else html += `<div><div class="row"><span>${p.label}</span><span class="mono" data-lbl="${p.id}">${v.toFixed(2)} ${p.unit}</span></div><input type="range" data-spid="${p.id}" min="${p.min}" max="${p.max}" step="${p.step||(p.max-p.min)/100}" value="${v}" style="width:100%;accent-color:#38bdf8"/></div>`;
+    });
+    panel.innerHTML = html;
+    panel.querySelector('#chkTour').onchange = e => state.cameraTour = e.target.checked;
+    panel.querySelector('#chkLbl').onchange = e => state.showLabels = e.target.checked;
+    panel.querySelector('#chkAud').onchange = e => { state.audioEnabled = e.target.checked; if (e.target.checked) state.audio.unlock(); else state.audio.mute(); };
+    panel.querySelector('#rngPeel').oninput = e => state.cutawayPeel = parseFloat(e.target.value);
+    panel.querySelectorAll('[data-pid]').forEach(el => el.onchange = e => state.overrides.set(e.target.dataset.pid, e.target.checked ? 1 : 0));
+    panel.querySelectorAll('[data-spid]').forEach(el => el.oninput = e => state.overrides.set(e.target.dataset.spid, parseFloat(e.target.value)));
+  } else if (state.tab === 'author') {
+    const sel = s.nodes.find(n => n.id === state.selectedNodeId);
+    let html = `<div class="card row" style="gap:4px;">
+      <select id="addKind" style="flex:1">
+        <option>box</option><option>capsule</option><option>cylinder</option><option>plate</option><option>torus</option><option>coil</option><option>mesh_grid</option><option>fluid_volume</option>
+      </select>
+      <button id="addNodeBtn" class="btn-primary">+ Node</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px;max-height:130px;overflow-y:auto;">
+      ${s.nodes.map(n => `<button class="node-item ${n.id===state.selectedNodeId?'sel':''}" data-sel="${n.id}"><span>${n.name}</span><span class="mono" style="font-size:9.5px">${n.kind}</span></button>`).join('')}
+    </div>`;
+    if (sel) {
+      html += `<div class="card" style="display:flex;flex-direction:column;gap:6px;border-color:#0284c7">
+        <div class="row"><span class="mono" style="color:#38bdf8">${sel.id}</span><div style="display:flex;gap:4px;"><button id="dupNodeBtn">Dup</button><button id="delNodeBtn" class="btn-danger">Del</button></div></div>
+        <input id="edName" class="inp" value="${sel.name}"/>
+        <div style="font-size:10px;color:#94a3b8">POSITION (X / Y / Z)</div>
+        <div class="vec3"><input id="edPosX" type="number" step="0.1" value="${sel.position[0]}"/><input id="edPosY" type="number" step="0.1" value="${sel.position[1]}"/><input id="edPosZ" type="number" step="0.1" value="${sel.position[2]}"/></div>
+        <div style="font-size:10px;color:#94a3b8">ROTATION DEG (X / Y / Z)</div>
+        <div class="vec3"><input id="edRotX" type="number" step="5" value="${sel.rotation_deg[0]}"/><input id="edRotY" type="number" step="5" value="${sel.rotation_deg[1]}"/><input id="edRotZ" type="number" step="5" value="${sel.rotation_deg[2]}"/></div>
+        <div class="row">
+          <label><input id="edVis" type="checkbox" ${sel.visible?'checked':''}/> Visible</label>
+          <select id="edMat">${s.materials.map(m => `<option ${sel.material_id===m.id?'selected':''}>${m.id}</option>`).join('')}</select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+          <button id="capPosBtn">+ Pos KF</button><button id="capRotBtn">+ Rot KF</button>
+        </div>
+      </div>`;
+    }
+    html += `<div class="row" style="margin-top:4px;"><span style="font-size:10px;font-weight:700;color:#94a3b8;">EMITTERS (${s.emitters.length}) / TAGS (${s.annotations.length})</span>
+      <div style="display:flex;gap:4px;"><button id="addEmitBtn">+Emit</button><button id="addLblBtn">+Tag</button></div></div>`;
+    panel.innerHTML = html;
+    panel.querySelector('#addNodeBtn').onclick = () => {
+      const kind = panel.querySelector('#addKind').value;
+      mutate(d => {
+        const id = kind + '_' + (d.nodes.length + 1) + '_' + Math.floor(Math.random()*99);
+        const defs = { box:{width:1,height:1,depth:1}, cylinder:{radius:0.35,height:1.4}, capsule:{radius:1,length:2.6}, plate:{width:0.16,height:1.4,depth:1.2}, torus:{radius:0.7,tube:0.15}, coil:{radius:0.2,height:0.7,turns:5}, mesh_grid:{width:0.5,height:1,depth:1.2}, fluid_volume:{width:2.2,max_height:1.8,depth:1.5} };
+        d.nodes.push({ id, parent_id: null, name: kind + ' node', kind, material_id: d.materials[0].id, position: [0, 0.2, 0], rotation_deg: kind==='capsule'?[0,0,90]:[0,0,0], scale: [1,1,1], visible: true, clippable: kind==='capsule', geom: defs[kind]||{} });
+        state.selectedNodeId = id;
+      });
+    };
+    panel.querySelectorAll('[data-sel]').forEach(b => b.onclick = () => { state.selectedNodeId = b.dataset.sel; renderPanel(); });
+    if (sel) {
+      panel.querySelector('#dupNodeBtn').onclick = () => mutate(d => { const cp = clone(sel); cp.id = sel.kind + '_c_' + Math.floor(Math.random()*999); cp.name += ' copy'; cp.position[0] = r3(cp.position[0]+0.5); d.nodes.push(cp); state.selectedNodeId = cp.id; });
+      panel.querySelector('#delNodeBtn').onclick = () => mutate(d => { d.nodes = d.nodes.filter(x => x.id !== sel.id); d.timeline.tracks = d.timeline.tracks.filter(t => !t.target.startsWith('node.' + sel.id + '.')); state.selectedNodeId = null; });
+      panel.querySelector('#edName').onchange = e => mutate(d => { const n = d.nodes.find(x=>x.id===sel.id); if(n) n.name = e.target.value; });
+      const wireV = (id, field, idx) => { panel.querySelector('#'+id).onchange = e => mutate(d => { const n = d.nodes.find(x=>x.id===sel.id); if(n) n[field][idx] = parseFloat(e.target.value)||0; }); };
+      wireV('edPosX','position',0); wireV('edPosY','position',1); wireV('edPosZ','position',2);
+      wireV('edRotX','rotation_deg',0); wireV('edRotY','rotation_deg',1); wireV('edRotZ','rotation_deg',2);
+      panel.querySelector('#edVis').onchange = e => mutate(d => { const n = d.nodes.find(x=>x.id===sel.id); if(n) n.visible = e.target.checked; });
+      panel.querySelector('#edMat').onchange = e => mutate(d => { const n = d.nodes.find(x=>x.id===sel.id); if(n) n.material_id = e.target.value; });
+      panel.querySelector('#capPosBtn').onclick = () => addOrUpsertKf('node.' + sel.id + '.position', 'vec3', [...sel.position]);
+      panel.querySelector('#capRotBtn').onclick = () => addOrUpsertKf('node.' + sel.id + '.rotation_deg', 'vec3', [...sel.rotation_deg]);
+    }
+    panel.querySelector('#addEmitBtn').onclick = () => mutate(d => d.emitters.push({ id: 'emit_' + (d.emitters.length+1), origin: [-2, 0.2, 0], jitter: [0.05,0.08,0.08], direction: [1,0,0], spread_deg: 16, speed_min: 1.5, speed_max: 2.5, rate_per_s: 35, life_s: 2.0, size: 0.08, phase_id: Math.min(7, d.emitters.length), color: '#38bdf8', gravity: [0,-0.8,0], drag: 0.15 }));
+    panel.querySelector('#addLblBtn').onclick = () => mutate(d => d.annotations.push({ id: 'lbl_' + (d.annotations.length+1), kind: 'label', text: 'NEW TAG', anchor: [0, 1.1, 0], offset_px: [0, -28] }));
+  } else if (state.tab === 'import') {
+    let html = `<div class="dropzone" id="dz">
+      <div style="font-weight:600;color:#e2e8f0">Drop .glb, .dxf, or .step / .stp</div>
+      <div style="font-size:10px;color:#94a3b8;margin:3px 0 8px">Local browser parser — zero upload, strict units</div>
+      <label class="btn-primary" style="cursor:pointer;display:inline-block;padding:4px 10px;border-radius:5px">
+        Choose File <input id="cadIn" type="file" accept=".uxml,.xml,.glb,.dxf,.step,.stp" style="display:none"/>
+      </label>
+    </div>
+    <div class="card">
+      <div class="row"><span>Fallback unit (if missing)</span>
+        <select id="impUnit"><option value="">Fail closed</option><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="in">in</option><option value="ft">ft</option></select>
+      </div>
+      <div style="font-size:10px;color:#94a3b8;margin-top:6px;margin-bottom:4px;">One-click built-in sample assets:</div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px;">
+        <button id="smpUxml" class="btn-primary">Sample .UXML</button><button id="smpGlb">Sample .GLB</button><button id="smpDxf">Sample .DXF</button><button id="smpStep">Sample .STEP</button>
+      </div>
+    </div>`;
+    state.importDiags.forEach(d => {
+      html += `<div class="diag ${d.sev==='err'?'diag-err':d.sev==='warn'?'diag-warn':'diag-info'}"><strong>${d.code}:</strong> ${d.msg}</div>`;
+    });
+    if (state.lastImport) {
+      const a = state.lastImport.asset;
+      html += `<div class="card" style="border-color:#0284c7">
+        <div style="font-weight:700;color:#38bdf8">${a.source_filename}</div>
+        <div class="mono" style="font-size:9.5px;color:#94a3b8">SHA: ${a.source_sha256.slice(0,18)}…</div>
+        <div class="mono" style="font-size:10px;margin:4px 0">${a.schema_tag} • unit=${a.source_unit} (×${a.scale_to_scene})</div>
+        <div style="font-size:9.5px;color:#fcd34d;margin-bottom:6px">${a.tessellation_status}</div>
+        <button id="attachBtn" class="btn-green" style="width:100%">Attach to Scene</button>
+      </div>`;
+    }
+    panel.innerHTML = html;
+    const iu = panel.querySelector('#impUnit'); iu.value = state.importUnitOverride;
+    iu.onchange = e => { state.importUnitOverride = e.target.value; if (state.pendingImportFile) runBufImport(state.pendingImportFile.name, state.pendingImportFile.buf); };
+    const dz = panel.querySelector('#dz');
+    dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); };
+    dz.ondragleave = () => dz.classList.remove('over');
+    dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) f.arrayBuffer().then(b => runBufImport(f.name, b)); };
+    panel.querySelector('#cadIn').onchange = e => { const f = e.target.files[0]; if (f) f.arrayBuffer().then(b => runBufImport(f.name, b)); };
+    panel.querySelector('#smpGlb').onclick = () => runBufImport(SAMPLES_B64.glb.name, b64ToBuffer(SAMPLES_B64.glb.b64));
+    panel.querySelector('#smpDxf').onclick = () => runBufImport(SAMPLES_B64.dxf.name, b64ToBuffer(SAMPLES_B64.dxf.b64));
+    panel.querySelector('#smpUxml').onclick = () => runBufImport(SAMPLE_UXML_B64.name, b64ToBuffer(SAMPLE_UXML_B64.b64));
+    panel.querySelector('#smpStep').onclick = () => runBufImport(SAMPLES_B64.step.name, b64ToBuffer(SAMPLES_B64.step.b64));
+    if (state.lastImport) panel.querySelector('#attachBtn').onclick = () => {
+      const imp = state.lastImport;
+      if (imp.isUxmlSubtree) { mutate(d => { imp.subtree.materials.forEach(m=>{if(!d.materials.some(x=>x.id===m.id)) d.materials.push(m);}); imp.subtree.nodes.forEach(n=>{if(!d.nodes.some(x=>x.id===n.id)) d.nodes.push(n);}); imp.subtree.annotations.forEach(a=>{if(!d.annotations.some(x=>x.id===a.id)) d.annotations.push(a);}); }); return; }
+      state.assetStore.set(imp.asset.id, imp.geom);
+      const cx = (imp.geom.bboxMin[0] + imp.geom.bboxMax[0]) * 0.5;
+      const cy = (imp.geom.bboxMin[1] + imp.geom.bboxMax[1]) * 0.5;
+      mutate(d => {
+        d.imported_assets = d.imported_assets || [];
+        if (!d.imported_assets.some(x => x.id === imp.asset.id)) d.imported_assets.push(imp.asset);
+        const nid = imp.asset.format + '_' + (d.nodes.length + 1);
+        d.nodes.push({ id: nid, parent_id: null, name: imp.asset.source_filename, kind: 'imported_mesh', asset_id: imp.asset.id, material_id: d.materials[0].id, position: [r3(-cx), r3(-cy), 0], rotation_deg: [0,0,0], scale: [1,1,1], visible: true });
+        state.selectedNodeId = nid;
+      });
+    };
+  } else if (state.tab === 'camera') {
+    panel.innerHTML = `<div class="card"><div class="row"><span>Lower-Third Captions</span><input id="chkCaps" type="checkbox" ${state.showCaptions?'checked':''}/></div></div>`;
+    panel.querySelector('#chkCaps').onchange = e => state.showCaptions = e.target.checked;
+  } else if (state.tab === 'materials') {
+    const sel = s.materials.find(m=>m.id===state.selectedMaterialId)||s.materials[0];
+    panel.innerHTML = s.materials.map(m=>`<button class="node-item ${sel&&m.id===sel.id?'sel':''}" data-msel="${m.id}"><span>${m.id}</span><span>${m.preset}</span></button>`).join('');
+    panel.querySelectorAll('[data-msel]').forEach(b=>b.onclick=()=>{state.selectedMaterialId=b.dataset.msel;renderPanel();});
+  } else if (state.tab === 'ai') {
+    panel.innerHTML = `<div class="card"><div style="font-size:10px;font-weight:700;color:#38bdf8">DUAL-MACRO + SOCKET ROUTE COMPILER</div><textarea id="aiJsonTa" style="height:180px;margin-top:6px" spellcheck="false"></textarea><button id="aiApplyBtn" class="btn-green" style="width:100%;margin-top:6px;padding:6px">Validate &amp; Load Dual-Macro Scene</button></div>${state.aiStatus?`<div class="diag diag-info">${state.aiStatus}</div>`:''}`;
+    const ta=panel.querySelector('#aiJsonTa'); ta.value=state.aiJson; ta.oninput=e=>state.aiJson=e.target.value;
+    panel.querySelector('#aiApplyBtn').onclick=()=>{ try{ const a=JSON.parse(state.aiJson); if(a.schema_version!=='macro-assembly-v1') throw new Error('Expected macro-assembly-v1'); loadScene(PRESETS.cyclone,true); state.aiStatus='Dual-Macro scene loaded!'; renderPanel(); }catch(e){ state.aiStatus='Error: '+e.message; renderPanel(); } };
+  } else if (state.tab === 'export') {
+    panel.innerHTML = `<button id="snapPngBtn" class="btn-primary" style="padding:6px">Capture PNG</button>`;
+    panel.querySelector('#snapPngBtn').onclick=()=>{ cv.toBlob(b=>{ if(!b)return; const u=URL.createObjectURL(b),a=document.createElement('a'); a.href=u; a.download=state.scene.scene_id+'.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1500); },'image/png'); };
+  } else {
+    panel.innerHTML = (state.errors.length ? `<div class="diag diag-err">${state.errors.join('\n')}</div>` : '')
+      + `<textarea id="jsonEd" spellcheck="false"></textarea><button id="applyJson" class="btn-primary">Validate &amp; Apply IR</button>`;
+    const ta = panel.querySelector('#jsonEd'); ta.value = state.editorText;
+    ta.oninput = e => state.editorText = e.target.value;
+    panel.querySelector('#applyJson').onclick = () => {
+      try { loadScene(JSON.parse(state.editorText), false); }
+      catch (err) { state.errors = ['JSON Parse Error: ' + err.message]; renderPanel(); }
+    };
+  }
+}
+
+async function runBufImport(name, buf) {
+  state.pendingImportFile = { name, buf };
+  const lo = name.toLowerCase();
+  const unitT = state.scene.units.length || 'm';
+  let res;
+  if (lo.endsWith('.glb')) res = await parseGlb(name, buf, unitT);
+  else if (lo.endsWith('.dxf')) res = await parseDxf(name, buf, unitT, state.importUnitOverride || undefined);
+  else if (lo.endsWith('.step') || lo.endsWith('.stp')) res = await parseStep(name, buf, unitT, state.importUnitOverride || undefined);
+  else if (lo.endsWith('.uxml') || lo.endsWith('.xml')) res = await parseUxmlOffline(name, buf, unitT);
+  else res = { ok: false, diags: [{ sev: 'err', code: 'EXT', msg: 'Expected .glb, .dxf, .step, or .stp.' }] };
+  state.importDiags = res.diags;
+  state.lastImport = res.ok ? res : null;
+  renderPanel();
+}
+
+// ---------------- Wire Controls & Shortcuts ----------------
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; renderPanel(); });
+document.getElementById('presetSel').onchange = e => loadScene(PRESETS[e.target.value], true);
+document.getElementById('playBtn').onclick = e => { state.playing = !state.playing; e.target.textContent = state.playing ? 'Pause' : 'Play'; };
+document.getElementById('resetBtn').onclick = () => { resetSim(); applyTracks(); };
+document.getElementById('snapBtn').onclick = e => { state.snap = !state.snap; e.target.classList.toggle('btn-active', state.snap); };
+document.getElementById('toggleTracksBtn').onclick = e => { state.showTracks = !state.showTracks; e.target.classList.toggle('btn-active', state.showTracks); renderTimelineLanes(); };
+document.getElementById('spdSel').onchange = e => state.speed = parseFloat(e.target.value);
+document.getElementById('scrub').oninput = e => { state.simTime = parseFloat(e.target.value); applyTracks(); };
+document.getElementById('undoBtn').onclick = () => { if (state.undoStack.length) { state.redoStack.push(clone(state.scene)); state.scene = state.undoStack.pop(); state.editorText = JSON.stringify(state.scene,null,2); syncUndoBtns(); renderPanel(); renderTimelineLanes(); } };
+document.getElementById('redoBtn').onclick = () => { if (state.redoStack.length) { state.undoStack.push(clone(state.scene)); state.scene = state.redoStack.pop(); state.editorText = JSON.stringify(state.scene,null,2); syncUndoBtns(); renderPanel(); renderTimelineLanes(); } };
+document.getElementById('addCamKfBtn').onclick = () => { addOrUpsertKf('camera.position', 'vec3', [...state.camPos.map(r3)]); addOrUpsertKf('camera.target', 'vec3', [...state.camTgt.map(r3)]); };
+document.getElementById('addNodePosKfBtn').onclick = () => { const n = state.scene.nodes.find(x => x.id === state.selectedNodeId); if (n) addOrUpsertKf('node.' + n.id + '.position', 'vec3', [...n.position]); };
+document.getElementById('addNodeRotKfBtn').onclick = () => { const n = state.scene.nodes.find(x => x.id === state.selectedNodeId); if (n) addOrUpsertKf('node.' + n.id + '.rotation_deg', 'vec3', [...n.rotation_deg]); };
+document.getElementById('addExplodeKfBtn').onclick = () => addOrUpsertKf('assembly.explode', 'scalar', r3(state.explodeOverride ?? state.explodeFactor));
+document.getElementById('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(state.scene, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = state.scene.scene_id + '.scene.json'; a.click(); URL.revokeObjectURL(a.href);
+};
+document.getElementById('fileIn').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { try { loadScene(JSON.parse(t), false); } catch (err) { state.tab='json'; state.editorText=t; state.errors=['JSON Parse Error: '+err.message]; renderPanel(); } });
+};
+window.addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); document.getElementById('undoBtn').click(); }
+  else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); document.getElementById('redoBtn').click(); }
+});
+
+// ---------------- Main Loop ----------------
+loadScene(PRESETS.cyclone, true);
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  if (state.playing && state.scene) {
+    const fdt = state.scene.solver.fixed_dt_s;
+    state.accum += Math.min(dt * state.speed, fdt * state.scene.solver.max_substeps);
+    let n = 0; while (state.accum >= fdt && n < state.scene.solver.max_substeps) { state.accum -= fdt; stepFixed(fdt); n++; }
+    state.audio.update(state.scene.audio_cues, state.params, state.audioEnabled);
+  }
+  render();
+  if (state.scene) {
+    document.getElementById('scrub').value = String(state.simTime);
+    document.getElementById('timeTxt').textContent = state.simTime.toFixed(2) + 's / ' + state.scene.solver.duration_s.toFixed(1) + 's';
+    document.getElementById('ptclTxt').textContent = state.particles.length + ' ptcl';
+    document.querySelectorAll('.kf-head').forEach(el => el.style.left = (state.simTime / state.scene.solver.duration_s) * 100 + '%');
+    if (state.tab === 'controls') {
+      document.querySelectorAll('[data-ro]').forEach(el => { const ps = state.scene.params.find(p => p.id === el.dataset.ro); if (ps) el.textContent = (state.params[ps.id] ?? 0).toFixed(2) + ' ' + ps.unit; });
+      document.querySelectorAll('[data-lbl]').forEach(el => { const ps = state.scene.params.find(p => p.id === el.dataset.lbl); if (ps) el.textContent = (state.params[ps.id] ?? 0).toFixed(2) + ' ' + ps.unit; });
+    }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

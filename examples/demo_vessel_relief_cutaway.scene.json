@@ -1,0 +1,1171 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "demo_vessel_relief_cutaway",
+  "title": "Demo: Pressurized Tank + Baffle + Relief Valve",
+  "description": "Illustrative example recreating a multi-layer cutaway process clip purely from generic motion-scene-ir-v1 primitives, rules, gauges, and audio cues.",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "units": {
+    "length": "m",
+    "time": "s"
+  },
+  "scope_notice": "Illustrative visualization preset only \u2014 NOT for vessel mechanical design, separation sizing, or relief-valve sizing.",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 1800,
+    "rng_seed": 2026,
+    "duration_s": 12.0,
+    "loop": true
+  },
+  "params": [
+    {
+      "id": "inlet_rate",
+      "label": "Inlet Flow",
+      "unit": "x",
+      "value": 1.0,
+      "min": 0.0,
+      "max": 2.2,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "outlet_blocked",
+      "label": "Block Vapor Outlet",
+      "unit": "bool",
+      "value": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 1.0,
+      "provenance": "demo_illustrative",
+      "control": "toggle"
+    },
+    {
+      "id": "gas_out_rate",
+      "label": "Vapor Outlet Flow",
+      "unit": "x",
+      "value": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "pressure",
+      "label": "Vessel Pressure",
+      "unit": "bar(g)",
+      "value": 6.2,
+      "min": 1.0,
+      "max": 12.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "relief_lift",
+      "label": "Relief Lift",
+      "unit": "frac",
+      "value": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "relief_state",
+      "label": "Relief State",
+      "unit": "enum",
+      "value": 0.0,
+      "min": 0.0,
+      "max": 3.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "layer_a_level",
+      "label": "Heavy Layer",
+      "unit": "frac",
+      "value": 0.28,
+      "min": 0.08,
+      "max": 0.45,
+      "step": 0.01,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "layer_b_level",
+      "label": "Upper Liquid",
+      "unit": "frac",
+      "value": 0.5,
+      "min": 0.3,
+      "max": 0.72,
+      "step": 0.01,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "chamber_level",
+      "label": "Overflow Chamber",
+      "unit": "frac",
+      "value": 0.32,
+      "min": 0.05,
+      "max": 0.65,
+      "step": 0.01,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    }
+  ],
+  "rules": [
+    {
+      "id": "map_outlet",
+      "kind": "linear_map",
+      "input_param": "outlet_blocked",
+      "output_param": "gas_out_rate",
+      "in_min": 0.0,
+      "in_max": 1.0,
+      "out_min": 1.0,
+      "out_max": 0.0
+    },
+    {
+      "id": "pressure_bal",
+      "kind": "integrator_balance",
+      "inlet_param": "inlet_rate",
+      "outlet_param": "gas_out_rate",
+      "relief_param": "relief_lift",
+      "output_param": "pressure",
+      "gain": 2.2
+    },
+    {
+      "id": "relief_hyst",
+      "kind": "threshold_hysteresis",
+      "input_param": "pressure",
+      "output_param": "relief_lift",
+      "state_param": "relief_state",
+      "set_high": 9.5,
+      "reset_low": 8.4,
+      "open_time_s": 0.25,
+      "close_time_s": 0.45
+    }
+  ],
+  "camera": {
+    "position": [
+      0,
+      0.9,
+      13.8
+    ],
+    "target": [
+      0,
+      0.2,
+      0
+    ],
+    "fov_deg": 38,
+    "projection": "perspective"
+  },
+  "cutaway": {
+    "enabled": true,
+    "axis": "z",
+    "offset": 0.15,
+    "invert": false
+  },
+  "materials": [
+    {
+      "id": "shell_steel",
+      "preset": "steel",
+      "color": "#cbd5e1",
+      "metalness": 0.55,
+      "roughness": 0.38,
+      "opacity": 0.4
+    },
+    {
+      "id": "internal_dark",
+      "preset": "steel",
+      "color": "#334155",
+      "metalness": 0.72,
+      "roughness": 0.32,
+      "opacity": 1.0
+    },
+    {
+      "id": "pipe_metal",
+      "preset": "steel",
+      "color": "#64748b",
+      "metalness": 0.65,
+      "roughness": 0.34,
+      "opacity": 1.0
+    },
+    {
+      "id": "demister_mesh",
+      "preset": "mesh",
+      "color": "#475569",
+      "metalness": 0.45,
+      "roughness": 0.65,
+      "opacity": 0.85
+    },
+    {
+      "id": "heavy_liq",
+      "preset": "fluid",
+      "color": "#2563eb",
+      "metalness": 0.08,
+      "roughness": 0.18,
+      "opacity": 0.8
+    },
+    {
+      "id": "light_liq",
+      "preset": "fluid",
+      "color": "#c28e46",
+      "metalness": 0.08,
+      "roughness": 0.22,
+      "opacity": 0.82
+    },
+    {
+      "id": "lamp_off",
+      "preset": "emissive",
+      "color": "#dc2626",
+      "emissive": "#dc2626",
+      "metalness": 0.2,
+      "roughness": 0.3,
+      "opacity": 1.0
+    }
+  ],
+  "nodes": [
+    {
+      "id": "vessel_shell",
+      "parent_id": null,
+      "name": "Vessel Shell",
+      "kind": "capsule",
+      "material_id": "shell_steel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "geom": {
+        "radius": 1.75,
+        "length": 5.4
+      }
+    },
+    {
+      "id": "inlet_pipe",
+      "parent_id": null,
+      "name": "Inlet Pipe",
+      "kind": "cylinder",
+      "material_id": "pipe_metal",
+      "position": [
+        -4.4,
+        0.25,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.28,
+        "height": 2.1
+      }
+    },
+    {
+      "id": "baffle_plate",
+      "parent_id": null,
+      "name": "Diverter Baffle",
+      "kind": "plate",
+      "material_id": "internal_dark",
+      "position": [
+        -2.85,
+        0.15,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        -10
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 0.14,
+        "height": 1.8,
+        "depth": 2.1
+      }
+    },
+    {
+      "id": "weir_plate",
+      "parent_id": null,
+      "name": "Weir Plate",
+      "kind": "plate",
+      "material_id": "internal_dark",
+      "position": [
+        1.85,
+        -0.55,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 0.12,
+        "height": 2.0,
+        "depth": 2.4
+      }
+    },
+    {
+      "id": "demister",
+      "parent_id": null,
+      "name": "Mist Extractor",
+      "kind": "mesh_grid",
+      "material_id": "demister_mesh",
+      "position": [
+        3.05,
+        0.95,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 0.55,
+        "height": 1.1,
+        "depth": 1.9
+      }
+    },
+    {
+      "id": "gas_outlet",
+      "parent_id": null,
+      "name": "Vapor Outlet",
+      "kind": "cylinder",
+      "material_id": "pipe_metal",
+      "position": [
+        4.55,
+        0.78,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.24,
+        "height": 1.8
+      }
+    },
+    {
+      "id": "heavy_outlet",
+      "parent_id": null,
+      "name": "Lower Outlet",
+      "kind": "cylinder",
+      "material_id": "pipe_metal",
+      "position": [
+        -1.8,
+        -2.2,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.22,
+        "height": 1.05
+      }
+    },
+    {
+      "id": "light_outlet",
+      "parent_id": null,
+      "name": "Chamber Outlet",
+      "kind": "cylinder",
+      "material_id": "pipe_metal",
+      "position": [
+        2.7,
+        -2.2,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.22,
+        "height": 1.05
+      }
+    },
+    {
+      "id": "relief_nozzle",
+      "parent_id": null,
+      "name": "Relief Valve Body",
+      "kind": "cylinder",
+      "material_id": "pipe_metal",
+      "position": [
+        0.9,
+        2.05,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.22,
+        "height": 0.72
+      }
+    },
+    {
+      "id": "relief_spring",
+      "parent_id": null,
+      "name": "Relief Spring",
+      "kind": "coil",
+      "material_id": "internal_dark",
+      "position": [
+        0.9,
+        2.68,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.2,
+        "height": 0.65,
+        "turns": 5
+      },
+      "bindings": {
+        "compress_param": "relief_lift"
+      }
+    },
+    {
+      "id": "alarm_lamp",
+      "parent_id": null,
+      "name": "Status Lamp",
+      "kind": "box",
+      "material_id": "lamp_off",
+      "position": [
+        1.55,
+        2.55,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.22,
+        0.22,
+        0.22
+      ],
+      "visible": true,
+      "bindings": {
+        "emissive_param": "relief_lift"
+      }
+    },
+    {
+      "id": "fluid_upper",
+      "parent_id": null,
+      "name": "Upper Liquid Zone",
+      "kind": "fluid_volume",
+      "material_id": "light_liq",
+      "position": [
+        -0.85,
+        -1.62,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 5.3,
+        "max_height": 3.0,
+        "depth": 2.1
+      },
+      "bindings": {
+        "fill_param": "layer_b_level"
+      }
+    },
+    {
+      "id": "fluid_heavy",
+      "parent_id": null,
+      "name": "Heavy Liquid Zone",
+      "kind": "fluid_volume",
+      "material_id": "heavy_liq",
+      "position": [
+        -0.85,
+        -1.64,
+        0.04
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 5.3,
+        "max_height": 3.0,
+        "depth": 2.15
+      },
+      "bindings": {
+        "fill_param": "layer_a_level"
+      }
+    },
+    {
+      "id": "fluid_chamber",
+      "parent_id": null,
+      "name": "Overflow Chamber Fluid",
+      "kind": "fluid_volume",
+      "material_id": "light_liq",
+      "position": [
+        2.85,
+        -1.6,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 1.85,
+        "max_height": 2.6,
+        "depth": 1.9
+      },
+      "bindings": {
+        "fill_param": "chamber_level"
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "id": "inlet_heavy",
+      "origin": [
+        -3.65,
+        0.25,
+        0
+      ],
+      "jitter": [
+        0.08,
+        0.14,
+        0.18
+      ],
+      "direction": [
+        1,
+        -0.1,
+        0
+      ],
+      "spread_deg": 24,
+      "speed_min": 2.2,
+      "speed_max": 3.4,
+      "rate_per_s": 55,
+      "life_s": 2.2,
+      "size": 0.09,
+      "phase_id": 0,
+      "color": "#2563eb",
+      "gravity": [
+        0,
+        -2.1,
+        0
+      ],
+      "drag": 0.35,
+      "rate_param": "inlet_rate",
+      "speed_param": "inlet_rate"
+    },
+    {
+      "id": "inlet_light",
+      "origin": [
+        -3.65,
+        0.32,
+        0
+      ],
+      "jitter": [
+        0.08,
+        0.14,
+        0.18
+      ],
+      "direction": [
+        1,
+        0.05,
+        0
+      ],
+      "spread_deg": 28,
+      "speed_min": 2.0,
+      "speed_max": 3.0,
+      "rate_per_s": 55,
+      "life_s": 2.4,
+      "size": 0.09,
+      "phase_id": 1,
+      "color": "#d97706",
+      "gravity": [
+        0,
+        -1.0,
+        0
+      ],
+      "drag": 0.38,
+      "rate_param": "inlet_rate",
+      "speed_param": "inlet_rate"
+    },
+    {
+      "id": "weir_spill",
+      "origin": [
+        1.92,
+        -0.1,
+        0
+      ],
+      "jitter": [
+        0.05,
+        0.05,
+        0.45
+      ],
+      "direction": [
+        0.75,
+        -0.6,
+        0
+      ],
+      "spread_deg": 18,
+      "speed_min": 0.8,
+      "speed_max": 1.4,
+      "rate_per_s": 40,
+      "life_s": 0.9,
+      "size": 0.085,
+      "phase_id": 1,
+      "color": "#c28e46",
+      "gravity": [
+        0,
+        -3.5,
+        0
+      ],
+      "drag": 0.2
+    },
+    {
+      "id": "vapor_mist",
+      "origin": [
+        2.2,
+        0.9,
+        0
+      ],
+      "jitter": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "direction": [
+        1,
+        0.04,
+        0
+      ],
+      "spread_deg": 15,
+      "speed_min": 1.4,
+      "speed_max": 2.1,
+      "rate_per_s": 28,
+      "life_s": 1.6,
+      "size": 0.075,
+      "phase_id": 2,
+      "color": "#cbd5e1",
+      "gravity": [
+        0,
+        0.25,
+        0
+      ],
+      "drag": 0.15,
+      "rate_param": "gas_out_rate"
+    },
+    {
+      "id": "vent_plume",
+      "origin": [
+        1.15,
+        2.38,
+        0
+      ],
+      "jitter": [
+        0.05,
+        0.05,
+        0.08
+      ],
+      "direction": [
+        0.85,
+        0.72,
+        0
+      ],
+      "spread_deg": 24,
+      "speed_min": 3.5,
+      "speed_max": 5.5,
+      "rate_per_s": 110,
+      "life_s": 0.95,
+      "size": 0.22,
+      "phase_id": 4,
+      "color": "#e2e8f0",
+      "gravity": [
+        0,
+        1.5,
+        0
+      ],
+      "drag": 0.85,
+      "rate_param": "relief_lift",
+      "speed_param": "relief_lift"
+    }
+  ],
+  "colliders": [
+    {
+      "id": "baffle_col",
+      "kind": "box_bounce",
+      "center": [
+        -2.85,
+        0.15,
+        0
+      ],
+      "half_extents": [
+        0.16,
+        0.95,
+        1.15
+      ],
+      "restitution": 0.32
+    },
+    {
+      "id": "shell_floor",
+      "kind": "floor_plane",
+      "center": [
+        0,
+        -1.55,
+        0
+      ],
+      "half_extents": [
+        4.5,
+        0.1,
+        2.0
+      ],
+      "restitution": 0.18,
+      "y_floor": -1.55
+    },
+    {
+      "id": "outer_bounds",
+      "kind": "kill_outside",
+      "center": [
+        0.4,
+        0.8,
+        0
+      ],
+      "half_extents": [
+        6.0,
+        4.6,
+        2.6
+      ],
+      "restitution": 0.0
+    }
+  ],
+  "annotations": [
+    {
+      "id": "lbl_inlet",
+      "kind": "label",
+      "text": "TURBULENT INLET",
+      "subtext": "Multi-phase stream",
+      "anchor": [
+        -4.4,
+        0.55,
+        0
+      ],
+      "offset_px": [
+        -32,
+        -32
+      ]
+    },
+    {
+      "id": "lbl_baffle",
+      "kind": "label",
+      "text": "INLET BAFFLE",
+      "anchor": [
+        -2.85,
+        -0.85,
+        0
+      ],
+      "offset_px": [
+        -18,
+        34
+      ]
+    },
+    {
+      "id": "lbl_weir",
+      "kind": "label",
+      "text": "WEIR",
+      "anchor": [
+        1.85,
+        0.5,
+        0
+      ],
+      "offset_px": [
+        -20,
+        -24
+      ]
+    },
+    {
+      "id": "lbl_chamber",
+      "kind": "label",
+      "text": "OIL CHAMBER",
+      "anchor": [
+        2.85,
+        -1.0,
+        0
+      ],
+      "offset_px": [
+        10,
+        0
+      ]
+    },
+    {
+      "id": "lbl_demister",
+      "kind": "label",
+      "text": "MIST EXTRACTOR",
+      "anchor": [
+        3.05,
+        1.55,
+        0
+      ],
+      "offset_px": [
+        25,
+        -28
+      ]
+    },
+    {
+      "id": "lbl_gas",
+      "kind": "label",
+      "text": "VAPOR OUTLET",
+      "anchor": [
+        4.8,
+        0.8,
+        0
+      ],
+      "offset_px": [
+        26,
+        -10
+      ]
+    },
+    {
+      "id": "lbl_psv",
+      "kind": "label",
+      "text": "RELIEF VALVE",
+      "subtext": "Hysteresis rule",
+      "anchor": [
+        0.9,
+        2.95,
+        0
+      ],
+      "offset_px": [
+        -75,
+        -26
+      ]
+    },
+    {
+      "id": "badge_psv",
+      "kind": "badge",
+      "text": "RELIEF ACTIVATED",
+      "anchor": [
+        1.55,
+        2.55,
+        0
+      ],
+      "offset_px": [
+        72,
+        16
+      ],
+      "show_when_param": "relief_lift",
+      "show_threshold": 0.05,
+      "color": "#dc2626"
+    },
+    {
+      "id": "gauge_p",
+      "kind": "gauge",
+      "text": "PT-101",
+      "unit": "bar(g)",
+      "anchor": [
+        1.55,
+        2.55,
+        0
+      ],
+      "offset_px": [
+        110,
+        -45
+      ],
+      "param_id": "pressure",
+      "min": 1.0,
+      "max": 12.0,
+      "warn_at": 9.5
+    },
+    {
+      "id": "link_lt",
+      "kind": "pid_link",
+      "text": "LT",
+      "anchor": [
+        -0.85,
+        1.75,
+        0
+      ],
+      "anchor_end": [
+        -1.8,
+        2.55,
+        0
+      ]
+    },
+    {
+      "id": "link_pc",
+      "kind": "pid_link",
+      "text": "PC",
+      "anchor": [
+        -0.1,
+        2.55,
+        0
+      ],
+      "anchor_end": [
+        0.9,
+        2.1,
+        0
+      ]
+    }
+  ],
+  "audio_cues": [
+    {
+      "id": "flow_rumble",
+      "kind": "noise_rumble",
+      "param_id": "inlet_rate",
+      "min_val": 0.0,
+      "max_val": 2.2,
+      "gain": 0.14,
+      "freq_hz": 180
+    },
+    {
+      "id": "relief_hiss",
+      "kind": "noise_hiss",
+      "param_id": "relief_lift",
+      "min_val": 0.02,
+      "max_val": 1.0,
+      "gain": 0.25,
+      "freq_hz": 2400
+    },
+    {
+      "id": "relief_alarm",
+      "kind": "tone_alarm",
+      "param_id": "relief_lift",
+      "min_val": 0.1,
+      "max_val": 1.0,
+      "gain": 0.18,
+      "freq_hz": 880
+    }
+  ],
+  "timeline": {
+    "tracks": [
+      {
+        "id": "cam_pos_tour",
+        "target": "camera.position",
+        "value_type": "vec3",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "v": [
+              -3.0,
+              0.25,
+              7.6
+            ],
+            "ease": "linear"
+          },
+          {
+            "t": 2.4,
+            "v": [
+              1.8,
+              0.2,
+              8.2
+            ],
+            "ease": "ease_in_out_cubic"
+          },
+          {
+            "t": 5.0,
+            "v": [
+              1.4,
+              2.2,
+              7.6
+            ],
+            "ease": "ease_in_out_cubic"
+          },
+          {
+            "t": 7.6,
+            "v": [
+              0.0,
+              0.85,
+              13.8
+            ],
+            "ease": "ease_in_out_cubic"
+          },
+          {
+            "t": 11.8,
+            "v": [
+              -2.8,
+              0.3,
+              8.0
+            ],
+            "ease": "ease_in_out_cubic"
+          }
+        ]
+      },
+      {
+        "id": "cam_tgt_tour",
+        "target": "camera.target",
+        "value_type": "vec3",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "v": [
+              -2.6,
+              0.0,
+              0.0
+            ],
+            "ease": "linear"
+          },
+          {
+            "t": 2.4,
+            "v": [
+              1.8,
+              -0.2,
+              0.0
+            ],
+            "ease": "ease_in_out_cubic"
+          },
+          {
+            "t": 5.0,
+            "v": [
+              1.2,
+              2.2,
+              0.0
+            ],
+            "ease": "ease_in_out_cubic"
+          },
+          {
+            "t": 7.6,
+            "v": [
+              0.0,
+              0.2,
+              0.0
+            ],
+            "ease": "ease_in_out_cubic"
+          },
+          {
+            "t": 11.8,
+            "v": [
+              -2.4,
+              0.0,
+              0.0
+            ],
+            "ease": "ease_in_out_cubic"
+          }
+        ]
+      },
+      {
+        "id": "block_event",
+        "target": "param.outlet_blocked",
+        "value_type": "scalar",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "v": 0.0,
+            "ease": "step"
+          },
+          {
+            "t": 3.4,
+            "v": 1.0,
+            "ease": "step"
+          },
+          {
+            "t": 6.9,
+            "v": 0.0,
+            "ease": "step"
+          }
+        ]
+      }
+    ]
+  }
+}

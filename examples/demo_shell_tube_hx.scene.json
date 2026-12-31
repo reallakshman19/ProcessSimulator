@@ -1,0 +1,521 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "demo_shell_tube_hx",
+  "title": "Demo: Shell-and-Tube Heat Exchanger",
+  "description": "Second distinct equipment animation built purely in motion-scene-ir-v1 JSON with zero engine code changes.",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "units": {
+    "length": "m",
+    "time": "s"
+  },
+  "scope_notice": "Illustrative thermal visualization only \u2014 NOT for heat-transfer rating or mechanical exchanger design.",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 1200,
+    "rng_seed": 77,
+    "duration_s": 8.0,
+    "loop": true
+  },
+  "params": [
+    {
+      "id": "shell_flow",
+      "label": "Shell-Side Flow",
+      "unit": "x",
+      "value": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "tube_flow",
+      "label": "Tube-Side Flow",
+      "unit": "x",
+      "value": 1.2,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "outlet_temp",
+      "label": "Shell Outlet Temp",
+      "unit": "\u00b0C",
+      "value": 64.0,
+      "min": 20.0,
+      "max": 120.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    }
+  ],
+  "rules": [
+    {
+      "id": "temp_wave",
+      "kind": "sine_wave",
+      "output_param": "outlet_temp",
+      "bias": 68.0,
+      "amplitude": 14.0,
+      "frequency_hz": 0.25
+    }
+  ],
+  "camera": {
+    "position": [
+      0,
+      0.7,
+      12.2
+    ],
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "fov_deg": 38,
+    "projection": "perspective"
+  },
+  "cutaway": {
+    "enabled": true,
+    "axis": "z",
+    "offset": 0.05,
+    "invert": false
+  },
+  "materials": [
+    {
+      "id": "shell",
+      "preset": "steel",
+      "color": "#94a3b8",
+      "metalness": 0.6,
+      "roughness": 0.4,
+      "opacity": 0.38
+    },
+    {
+      "id": "tubes",
+      "preset": "steel",
+      "color": "#d97706",
+      "metalness": 0.78,
+      "roughness": 0.25,
+      "opacity": 1.0
+    },
+    {
+      "id": "baffle",
+      "preset": "steel",
+      "color": "#334155",
+      "metalness": 0.7,
+      "roughness": 0.35,
+      "opacity": 1.0
+    },
+    {
+      "id": "cool_water",
+      "preset": "fluid",
+      "color": "#0284c7",
+      "metalness": 0.05,
+      "roughness": 0.2,
+      "opacity": 0.5
+    }
+  ],
+  "nodes": [
+    {
+      "id": "hx_shell",
+      "parent_id": null,
+      "name": "Shell",
+      "kind": "capsule",
+      "material_id": "shell",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "geom": {
+        "radius": 1.4,
+        "length": 5.8
+      }
+    },
+    {
+      "id": "tube_1",
+      "parent_id": null,
+      "name": "Hot Tube Top",
+      "kind": "cylinder",
+      "material_id": "tubes",
+      "position": [
+        0,
+        0.55,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.14,
+        "height": 7.2
+      }
+    },
+    {
+      "id": "tube_2",
+      "parent_id": null,
+      "name": "Hot Tube Mid",
+      "kind": "cylinder",
+      "material_id": "tubes",
+      "position": [
+        0,
+        0.0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.14,
+        "height": 7.2
+      }
+    },
+    {
+      "id": "tube_3",
+      "parent_id": null,
+      "name": "Hot Tube Low",
+      "kind": "cylinder",
+      "material_id": "tubes",
+      "position": [
+        0,
+        -0.55,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.14,
+        "height": 7.2
+      }
+    },
+    {
+      "id": "baf_1",
+      "parent_id": null,
+      "name": "Baffle 1",
+      "kind": "plate",
+      "material_id": "baffle",
+      "position": [
+        -1.5,
+        -0.25,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 0.12,
+        "height": 2.0,
+        "depth": 2.0
+      }
+    },
+    {
+      "id": "baf_2",
+      "parent_id": null,
+      "name": "Baffle 2",
+      "kind": "plate",
+      "material_id": "baffle",
+      "position": [
+        0.0,
+        0.25,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 0.12,
+        "height": 2.0,
+        "depth": 2.0
+      }
+    },
+    {
+      "id": "baf_3",
+      "parent_id": null,
+      "name": "Baffle 3",
+      "kind": "plate",
+      "material_id": "baffle",
+      "position": [
+        1.5,
+        -0.25,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 0.12,
+        "height": 2.0,
+        "depth": 2.0
+      }
+    },
+    {
+      "id": "shell_in",
+      "parent_id": null,
+      "name": "Shell Inlet",
+      "kind": "cylinder",
+      "material_id": "baffle",
+      "position": [
+        -2.3,
+        1.75,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.26,
+        "height": 0.9
+      }
+    },
+    {
+      "id": "shell_out",
+      "parent_id": null,
+      "name": "Shell Outlet",
+      "kind": "cylinder",
+      "material_id": "baffle",
+      "position": [
+        2.3,
+        -1.75,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.26,
+        "height": 0.9
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "id": "hot_tube_stream",
+      "origin": [
+        -3.6,
+        0.0,
+        0
+      ],
+      "jitter": [
+        0.05,
+        0.56,
+        0.05
+      ],
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "spread_deg": 4,
+      "speed_min": 2.6,
+      "speed_max": 3.2,
+      "rate_per_s": 55,
+      "life_s": 2.4,
+      "size": 0.09,
+      "phase_id": 1,
+      "color": "#ef4444",
+      "gravity": [
+        0,
+        0,
+        0
+      ],
+      "drag": 0.0,
+      "rate_param": "tube_flow",
+      "speed_param": "tube_flow"
+    },
+    {
+      "id": "shell_cool_stream",
+      "origin": [
+        -2.3,
+        1.5,
+        0
+      ],
+      "jitter": [
+        0.1,
+        0.05,
+        0.2
+      ],
+      "direction": [
+        0.65,
+        -0.75,
+        0
+      ],
+      "spread_deg": 24,
+      "speed_min": 1.6,
+      "speed_max": 2.3,
+      "rate_per_s": 55,
+      "life_s": 3.2,
+      "size": 0.085,
+      "phase_id": 0,
+      "color": "#38bdf8",
+      "gravity": [
+        0,
+        -0.25,
+        0
+      ],
+      "drag": 0.12,
+      "rate_param": "shell_flow",
+      "speed_param": "shell_flow"
+    }
+  ],
+  "colliders": [
+    {
+      "id": "hx_box",
+      "kind": "kill_outside",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "half_extents": [
+        4.3,
+        2.3,
+        2.0
+      ],
+      "restitution": 0.0
+    }
+  ],
+  "annotations": [
+    {
+      "id": "lbl_hot_in",
+      "kind": "label",
+      "text": "HOT TUBE INLET",
+      "anchor": [
+        -3.6,
+        0.55,
+        0
+      ],
+      "offset_px": [
+        -36,
+        -34
+      ]
+    },
+    {
+      "id": "lbl_shell_in",
+      "kind": "label",
+      "text": "SHELL INLET",
+      "anchor": [
+        -2.3,
+        2.05,
+        0
+      ],
+      "offset_px": [
+        -10,
+        -28
+      ]
+    },
+    {
+      "id": "lbl_baffles",
+      "kind": "label",
+      "text": "SEGMENTAL BAFFLES",
+      "anchor": [
+        0,
+        -1.2,
+        0
+      ],
+      "offset_px": [
+        0,
+        32
+      ]
+    },
+    {
+      "id": "gauge_temp",
+      "kind": "gauge",
+      "text": "TT-201",
+      "unit": "\u00b0C",
+      "anchor": [
+        2.3,
+        -1.8,
+        0
+      ],
+      "offset_px": [
+        100,
+        -10
+      ],
+      "param_id": "outlet_temp",
+      "min": 20.0,
+      "max": 120.0,
+      "warn_at": 80.0
+    }
+  ],
+  "audio_cues": [],
+  "timeline": {
+    "tracks": []
+  }
+}

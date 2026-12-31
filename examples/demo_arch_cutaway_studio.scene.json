@@ -1,0 +1,621 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "demo_arch_cutaway_studio",
+  "title": "Architectural Pavilion Cutaway (GPU Reveal + Animated 6-Plane Box + Sun Track)",
+  "description": "Non-organic architectural cutaway with animated 6-plane Section Box sweep, sweeping daylight sun azimuth, GPU reveal sweep, selective clip_mask, pivot door, and vertical floor-lift.",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "domain_packs": [
+    "architecture"
+  ],
+  "units": {
+    "length": "m",
+    "time": "s"
+  },
+  "scope_notice": "Illustrative architectural cutaway animation \u2014 conceptual visualization only.",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 0,
+    "rng_seed": 101,
+    "duration_s": 12.0,
+    "loop": true
+  },
+  "params": [
+    {
+      "id": "wall_reveal",
+      "label": "Construction Reveal Sweep",
+      "unit": "x",
+      "value": 1.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.02,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "facade_opacity",
+      "label": "Facade X-Ray Opacity",
+      "unit": "x",
+      "value": 0.85,
+      "min": 0.1,
+      "max": 1.0,
+      "step": 0.02,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "floor_lift",
+      "label": "Floor Lift Explode",
+      "unit": "x",
+      "value": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.02,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "door_swing",
+      "label": "Entry Door Angle",
+      "unit": "deg",
+      "value": 0.0,
+      "min": 0.0,
+      "max": 95.0,
+      "step": 1.0,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    }
+  ],
+  "rules": [],
+  "joints": [
+    {
+      "id": "j_door",
+      "kind": "revolute",
+      "target_node_id": "entry_door",
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "angle_param": "door_swing",
+      "multiplier": 1.0
+    },
+    {
+      "id": "j_floors",
+      "kind": "explode_group",
+      "target_tags": [
+        "level:2",
+        "level:roof"
+      ],
+      "mode": "vertical_floor_lift",
+      "factor_param": "floor_lift",
+      "step_spacing": 1.8
+    }
+  ],
+  "lighting": {
+    "preset": "daylight",
+    "sun_azimuth_deg": 38,
+    "sun_elevation_deg": 48,
+    "crease_edges": true,
+    "shadows": true
+  },
+  "camera": {
+    "position": [
+      9.5,
+      6.2,
+      11.0
+    ],
+    "target": [
+      0.0,
+      2.2,
+      0.0
+    ],
+    "fov_deg": 38,
+    "projection": "perspective",
+    "path_mode": "catmull_rom_spline"
+  },
+  "cutaway": {
+    "enabled": true,
+    "mode": "box",
+    "axis": "z",
+    "offset": 0.0,
+    "invert": false,
+    "box_min": [
+      -5.5,
+      -1.0,
+      -4.5
+    ],
+    "box_max": [
+      5.5,
+      9.0,
+      3.2
+    ],
+    "affect_mask": 1
+  },
+  "materials": [
+    {
+      "id": "m_conc",
+      "preset": "concrete",
+      "color": "#cbd5e1",
+      "metalness": 0.05,
+      "roughness": 0.85,
+      "opacity": 1.0,
+      "edge_outline": true
+    },
+    {
+      "id": "m_wall",
+      "preset": "plaster",
+      "color": "#e2e8f0",
+      "metalness": 0.02,
+      "roughness": 0.9,
+      "opacity": 1.0,
+      "edge_outline": true
+    },
+    {
+      "id": "m_timber",
+      "preset": "timber",
+      "color": "#d97706",
+      "metalness": 0.05,
+      "roughness": 0.7,
+      "opacity": 1.0,
+      "edge_outline": true
+    },
+    {
+      "id": "m_glass",
+      "preset": "glass",
+      "color": "#38bdf8",
+      "metalness": 0.1,
+      "roughness": 0.12,
+      "opacity": 0.35
+    }
+  ],
+  "nodes": [
+    {
+      "id": "slab_l1",
+      "parent_id": null,
+      "name": "Ground Slab",
+      "kind": "box",
+      "material_id": "m_conc",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "clip_mask": 1,
+      "tags": [
+        "level:1"
+      ],
+      "geom": {
+        "width": 8.0,
+        "height": 0.3,
+        "depth": 6.0
+      }
+    },
+    {
+      "id": "col_1",
+      "parent_id": null,
+      "name": "Column NE",
+      "kind": "box",
+      "material_id": "m_conc",
+      "position": [
+        -3.6,
+        1.65,
+        -2.6
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "clip_mask": 2,
+      "tags": [
+        "level:1"
+      ],
+      "instance_key": "arch:col_035x300",
+      "reveal": {
+        "axis": "y",
+        "progress": 1.0
+      },
+      "bindings": {
+        "reveal_param": "wall_reveal"
+      },
+      "geom": {
+        "width": 0.35,
+        "height": 3.0,
+        "depth": 0.35
+      }
+    },
+    {
+      "id": "col_2",
+      "parent_id": null,
+      "name": "Column NW",
+      "kind": "box",
+      "material_id": "m_conc",
+      "position": [
+        3.6,
+        1.65,
+        -2.6
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "clip_mask": 2,
+      "tags": [
+        "level:1"
+      ],
+      "instance_key": "arch:col_035x300",
+      "reveal": {
+        "axis": "y",
+        "progress": 1.0
+      },
+      "bindings": {
+        "reveal_param": "wall_reveal"
+      },
+      "geom": {
+        "width": 0.35,
+        "height": 3.0,
+        "depth": 0.35
+      }
+    },
+    {
+      "id": "col_3",
+      "parent_id": null,
+      "name": "Column SE",
+      "kind": "box",
+      "material_id": "m_conc",
+      "position": [
+        -3.6,
+        1.65,
+        2.6
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "clip_mask": 2,
+      "tags": [
+        "level:1"
+      ],
+      "instance_key": "arch:col_035x300",
+      "reveal": {
+        "axis": "y",
+        "progress": 1.0
+      },
+      "bindings": {
+        "reveal_param": "wall_reveal"
+      },
+      "geom": {
+        "width": 0.35,
+        "height": 3.0,
+        "depth": 0.35
+      }
+    },
+    {
+      "id": "col_4",
+      "parent_id": null,
+      "name": "Column SW",
+      "kind": "box",
+      "material_id": "m_conc",
+      "position": [
+        3.6,
+        1.65,
+        2.6
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "clip_mask": 2,
+      "tags": [
+        "level:1"
+      ],
+      "instance_key": "arch:col_035x300",
+      "reveal": {
+        "axis": "y",
+        "progress": 1.0
+      },
+      "bindings": {
+        "reveal_param": "wall_reveal"
+      },
+      "geom": {
+        "width": 0.35,
+        "height": 3.0,
+        "depth": 0.35
+      }
+    },
+    {
+      "id": "rear_wall",
+      "parent_id": null,
+      "name": "Rear Shear Wall",
+      "kind": "box",
+      "material_id": "m_wall",
+      "position": [
+        0,
+        1.65,
+        -2.85
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "clip_mask": 1,
+      "tags": [
+        "level:1"
+      ],
+      "reveal": {
+        "axis": "y",
+        "progress": 1.0
+      },
+      "bindings": {
+        "reveal_param": "wall_reveal"
+      },
+      "geom": {
+        "width": 7.6,
+        "height": 3.0,
+        "depth": 0.25
+      }
+    },
+    {
+      "id": "entry_door",
+      "parent_id": null,
+      "name": "Pivoting Entry Door",
+      "kind": "box",
+      "material_id": "m_timber",
+      "position": [
+        0.0,
+        1.25,
+        2.6
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.55,
+        0,
+        0
+      ],
+      "visible": true,
+      "clippable": false,
+      "clip_mask": 2,
+      "tags": [
+        "level:1"
+      ],
+      "geom": {
+        "width": 1.1,
+        "height": 2.2,
+        "depth": 0.08
+      }
+    },
+    {
+      "id": "slab_l2",
+      "parent_id": null,
+      "name": "Second Floor Slab",
+      "kind": "box",
+      "material_id": "m_conc",
+      "position": [
+        0,
+        3.3,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "clip_mask": 1,
+      "tags": [
+        "level:2"
+      ],
+      "reveal": {
+        "axis": "x",
+        "progress": 1.0
+      },
+      "bindings": {
+        "reveal_param": "wall_reveal"
+      },
+      "geom": {
+        "width": 8.2,
+        "height": 0.28,
+        "depth": 6.2
+      }
+    },
+    {
+      "id": "glass_facade",
+      "parent_id": "slab_l2",
+      "name": "Upper Curtain Glazing",
+      "kind": "box",
+      "material_id": "m_glass",
+      "position": [
+        0,
+        1.45,
+        2.9
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "clip_mask": 1,
+      "tags": [
+        "level:2"
+      ],
+      "bindings": {
+        "opacity_param": "facade_opacity"
+      },
+      "geom": {
+        "width": 7.6,
+        "height": 2.6,
+        "depth": 0.08
+      }
+    },
+    {
+      "id": "roof_canopy",
+      "parent_id": null,
+      "name": "Cantilevered Roof Canopy",
+      "kind": "box",
+      "material_id": "m_timber",
+      "position": [
+        0,
+        6.2,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "clip_mask": 1,
+      "tags": [
+        "level:roof"
+      ],
+      "bindings": {
+        "phase_start_s": 2.0
+      },
+      "geom": {
+        "width": 9.0,
+        "height": 0.25,
+        "depth": 7.0
+      }
+    }
+  ],
+  "emitters": [],
+  "colliders": [],
+  "annotations": [],
+  "audio_cues": [],
+  "storyboard": [],
+  "timeline": {
+    "tracks": [
+      {
+        "id": "tr_box",
+        "target": "cutaway.box_max",
+        "value_type": "vec3",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "v": [
+              5.5,
+              9.0,
+              3.2
+            ],
+            "ease": "linear"
+          },
+          {
+            "t": 5.5,
+            "v": [
+              5.5,
+              9.0,
+              -0.4
+            ],
+            "ease": "ease_in_out_cubic"
+          },
+          {
+            "t": 11.5,
+            "v": [
+              5.5,
+              9.0,
+              3.2
+            ],
+            "ease": "ease_in_out_cubic"
+          }
+        ]
+      },
+      {
+        "id": "tr_sun",
+        "target": "lighting.sun_azimuth_deg",
+        "value_type": "scalar",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "v": 20.0,
+            "ease": "linear"
+          },
+          {
+            "t": 12.0,
+            "v": 160.0,
+            "ease": "linear"
+          }
+        ]
+      }
+    ]
+  }
+}

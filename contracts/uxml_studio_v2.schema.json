@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.studio/contracts/uxml_studio_v2.schema.json",
+  "title": "UxmlStudioV2Graph",
+  "description": "Backward-compatible superset of uxml-topology-v1 covering full CutawayMotionStudio SceneIr, MacroAssemblyV2, and UniversalPackV1 extensions.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "profile",
+    "header",
+    "units"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "enum": [
+        "uxml-topology-v1",
+        "uxml-scene-v2"
+      ]
+    },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "UXML-TOPOLOGY-FULL",
+        "UXML-STUDIO-FULL"
+      ]
+    },
+    "header": {
+      "type": "object"
+    },
+    "units": {
+      "type": "object",
+      "properties": {
+        "coordinates": {
+          "type": "string"
+        },
+        "bore": {
+          "type": "string"
+        },
+        "length": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "string"
+        },
+        "pressure": {
+          "type": "string"
+        },
+        "temperature": {
+          "type": "string"
+        },
+        "rotation": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string"
+        },
+        "upAxis": {
+          "type": "string",
+          "enum": [
+            "Z_UP",
+            "Y_UP"
+          ]
+        }
+      }
+    },
+    "adapter": {
+      "type": "object"
+    },
+    "sources": {
+      "type": "array"
+    },
+    "mappings": {
+      "type": "array"
+    },
+    "pipelines": {
+      "type": "array"
+    },
+    "components": {
+      "type": "array"
+    },
+    "anchors": {
+      "type": "array"
+    },
+    "ports": {
+      "type": "array"
+    },
+    "segments": {
+      "type": "array"
+    },
+    "supports": {
+      "type": "array"
+    },
+    "topologyHints": {
+      "type": "array"
+    },
+    "rayEvidence": {
+      "type": "array"
+    },
+    "lossContract": {
+      "type": "array"
+    },
+    "diagnostics": {
+      "type": "array"
+    },
+    "solver": {
+      "type": "object"
+    },
+    "camera": {
+      "type": "object"
+    },
+    "cutaway": {
+      "type": "object"
+    },
+    "lighting": {
+      "type": "object"
+    },
+    "materials": {
+      "type": "array"
+    },
+    "importedAssets": {
+      "type": "array"
+    },
+    "sceneNodes": {
+      "type": "array"
+    },
+    "componentBindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "targetKind",
+          "targetId",
+          "bindings"
+        ],
+        "properties": {
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "componentId",
+              "pipelineRef",
+              "assemblyId",
+              "nodeId"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bindings": {
+            "type": "object"
+          },
+          "explode_vector": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "clip_mask": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "params": {
+      "type": "array"
+    },
+    "rules": {
+      "type": "array"
+    },
+    "joints": {
+      "type": "array"
+    },
+    "simCompartments": {
+      "type": "array"
+    },
+    "simLinks": {
+      "type": "array"
+    },
+    "scenarios": {
+      "type": "array"
+    },
+    "emitters": {
+      "type": "array"
+    },
+    "colliders": {
+      "type": "array"
+    },
+    "annotations": {
+      "type": "array"
+    },
+    "audioCues": {
+      "type": "array"
+    },
+    "storyboard": {
+      "type": "array"
+    },
+    "timelineTracks": {
+      "type": "array"
+    },
+    "macroAssembly": {
+      "type": "object"
+    },
+    "packExtensions": {
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,737 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "demo_cyclone_dual_macro",
+  "title": "Demo: Cyclone Separator (Dual-Macro Revolve + Extrude + Expr/Table1D)",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "units": {
+    "length": "m",
+    "time": "s"
+  },
+  "scope_notice": "Illustrative Dual-Macro cutaway visualization \u2014 NOT for certified cyclone sizing.",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 1200,
+    "rng_seed": 808,
+    "duration_s": 10.0,
+    "loop": true
+  },
+  "params": [
+    {
+      "id": "inlet_flow",
+      "label": "Gas-Solids Feed Flow",
+      "unit": "x",
+      "value": 1.3,
+      "min": 0,
+      "max": 2.5,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "dust_loading",
+      "label": "Solids Loading",
+      "unit": "x",
+      "value": 1.0,
+      "min": 0,
+      "max": 2.0,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "delta_p_kpa",
+      "label": "Cyclone Delta-P",
+      "unit": "kPa",
+      "value": 4.74,
+      "min": 0,
+      "max": 25,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "sep_eff_pct",
+      "label": "Collection Efficiency",
+      "unit": "%",
+      "value": 91.1,
+      "min": 0,
+      "max": 100,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "dust_rate",
+      "label": "Underflow Dust Rate",
+      "unit": "x",
+      "value": 1.18,
+      "min": 0,
+      "max": 3,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    }
+  ],
+  "rules": [
+    {
+      "id": "r_dp",
+      "kind": "expr",
+      "output_param": "delta_p_kpa",
+      "expression": "2.6 * inlet_flow ^ 2 + 0.35 * dust_loading"
+    },
+    {
+      "id": "r_eff",
+      "kind": "table_1d",
+      "input_param": "inlet_flow",
+      "output_param": "sep_eff_pct",
+      "points": [
+        [
+          0,
+          10
+        ],
+        [
+          0.5,
+          62
+        ],
+        [
+          1,
+          86
+        ],
+        [
+          1.5,
+          94.5
+        ],
+        [
+          2.5,
+          97.5
+        ]
+      ]
+    },
+    {
+      "id": "r_dust",
+      "kind": "expr",
+      "output_param": "dust_rate",
+      "expression": "inlet_flow * dust_loading * (sep_eff_pct / 100)"
+    }
+  ],
+  "camera": {
+    "position": [
+      0,
+      0.4,
+      11.2
+    ],
+    "target": [
+      0,
+      0.2,
+      0
+    ],
+    "fov_deg": 38,
+    "projection": "perspective",
+    "path_mode": "catmull_rom_spline"
+  },
+  "cutaway": {
+    "enabled": true,
+    "axis": "z",
+    "offset": 0.2,
+    "invert": false,
+    "cap_fill": true,
+    "cap_color": "#f97316",
+    "cap_hatch": true
+  },
+  "materials": [
+    {
+      "id": "m_cyc_shell",
+      "preset": "steel",
+      "color": "#94a3b8",
+      "metalness": 0.58,
+      "roughness": 0.36,
+      "opacity": 0.48
+    },
+    {
+      "id": "m_cyc_int",
+      "preset": "steel",
+      "color": "#334155",
+      "metalness": 0.72,
+      "roughness": 0.32,
+      "opacity": 1
+    },
+    {
+      "id": "m_cyc_in",
+      "preset": "steel",
+      "color": "#1e3a5f",
+      "metalness": 0.52,
+      "roughness": 0.34,
+      "opacity": 0.94
+    },
+    {
+      "id": "m_flg_bolt",
+      "preset": "steel",
+      "color": "#f59e0b",
+      "metalness": 0.85,
+      "roughness": 0.22,
+      "opacity": 1
+    }
+  ],
+  "imported_assets": [],
+  "nodes": [
+    {
+      "id": "inst_CYC_101",
+      "parent_id": null,
+      "name": "CYC-101 (Primary Cyclone)",
+      "kind": "group",
+      "position": [
+        0,
+        0.2,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true
+    },
+    {
+      "id": "inst_CYC_101_body_shell",
+      "parent_id": "inst_CYC_101",
+      "name": "Cyclone Revolved Shell",
+      "kind": "revolve_profile",
+      "material_id": "m_cyc_shell",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "explode_vector": [
+        0,
+        0,
+        -1.4
+      ],
+      "geom": {
+        "segments": 40,
+        "profile": [
+          [
+            0.252,
+            -2.4
+          ],
+          [
+            0.9,
+            0
+          ],
+          [
+            0.9,
+            2.1
+          ],
+          [
+            0.34,
+            2.1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "inst_CYC_101_vortex_finder",
+      "parent_id": "inst_CYC_101",
+      "name": "Vortex Finder Pipe",
+      "kind": "cylinder",
+      "material_id": "m_cyc_int",
+      "position": [
+        0,
+        1.512,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "explode_vector": [
+        0,
+        1.5,
+        0
+      ],
+      "geom": {
+        "radius": 0.34,
+        "height": 2.415
+      }
+    },
+    {
+      "id": "inst_CYC_101_inlet_chute",
+      "parent_id": "inst_CYC_101",
+      "name": "Tangential Inlet Chute",
+      "kind": "box",
+      "material_id": "m_cyc_in",
+      "position": [
+        -1.116,
+        1.638,
+        0.504
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "explode_vector": [
+        -1.2,
+        0,
+        0.4
+      ],
+      "geom": {
+        "width": 1.35,
+        "height": 0.621,
+        "depth": 0.46
+      }
+    },
+    {
+      "id": "inst_CYC_101_dust_bin",
+      "parent_id": "inst_CYC_101",
+      "name": "Dust Collection Boot",
+      "kind": "cylinder",
+      "material_id": "m_cyc_int",
+      "position": [
+        0,
+        -2.72,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "explode_vector": [
+        0,
+        -1.4,
+        0
+      ],
+      "geom": {
+        "radius_top": 0.288,
+        "radius_bottom": 0.396,
+        "height": 0.64
+      }
+    },
+    {
+      "id": "inst_FLG_TOP_ring",
+      "parent_id": "inst_CYC_101",
+      "name": "Extruded Outlet Flange",
+      "kind": "extrude_profile",
+      "material_id": "m_cyc_int",
+      "position": [
+        0,
+        2.688,
+        0
+      ],
+      "rotation_deg": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "explode_vector": [
+        0,
+        1.8,
+        0
+      ],
+      "geom": {
+        "depth": 0.08,
+        "bevel": 0.008,
+        "shape": [
+          [
+            0.52,
+            0
+          ],
+          [
+            0.45,
+            0.26
+          ],
+          [
+            0.26,
+            0.45
+          ],
+          [
+            0,
+            0.52
+          ],
+          [
+            -0.26,
+            0.45
+          ],
+          [
+            -0.45,
+            0.26
+          ],
+          [
+            -0.52,
+            0
+          ],
+          [
+            -0.45,
+            -0.26
+          ],
+          [
+            -0.26,
+            -0.45
+          ],
+          [
+            0,
+            -0.52
+          ],
+          [
+            0.26,
+            -0.45
+          ],
+          [
+            0.45,
+            -0.26
+          ]
+        ],
+        "holes": [
+          [
+            [
+              0.34,
+              0
+            ],
+            [
+              0.294,
+              -0.17
+            ],
+            [
+              0.17,
+              -0.294
+            ],
+            [
+              0,
+              -0.34
+            ],
+            [
+              -0.17,
+              -0.294
+            ],
+            [
+              -0.294,
+              -0.17
+            ],
+            [
+              -0.34,
+              0
+            ],
+            [
+              -0.294,
+              0.17
+            ],
+            [
+              -0.17,
+              0.294
+            ],
+            [
+              0,
+              0.34
+            ],
+            [
+              0.17,
+              0.294
+            ],
+            [
+              0.294,
+              0.17
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "id": "em_feed",
+      "origin": [
+        -1.71,
+        1.838,
+        0.504
+      ],
+      "jitter": [
+        0.06,
+        0.1,
+        0.1
+      ],
+      "direction": [
+        1,
+        -0.05,
+        0
+      ],
+      "spread_deg": 16,
+      "speed_min": 2.4,
+      "speed_max": 3.6,
+      "rate_per_s": 65,
+      "life_s": 1.6,
+      "size": 0.085,
+      "phase_id": 0,
+      "color": "#38bdf8",
+      "gravity": [
+        0,
+        -1.2,
+        0
+      ],
+      "drag": 0.18,
+      "rate_param": "inlet_flow",
+      "speed_param": "inlet_flow"
+    },
+    {
+      "id": "em_gas",
+      "origin": [
+        0,
+        2.888,
+        0
+      ],
+      "jitter": [
+        0.1,
+        0.05,
+        0.1
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread_deg": 12,
+      "speed_min": 2.2,
+      "speed_max": 3.4,
+      "rate_per_s": 45,
+      "life_s": 1.1,
+      "size": 0.08,
+      "phase_id": 2,
+      "color": "#e2e8f0",
+      "gravity": [
+        0,
+        0.8,
+        0
+      ],
+      "drag": 0.12,
+      "rate_param": "inlet_flow",
+      "speed_param": "inlet_flow"
+    },
+    {
+      "id": "em_dust",
+      "origin": [
+        0,
+        -2.84,
+        0
+      ],
+      "jitter": [
+        0.08,
+        0.05,
+        0.08
+      ],
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "spread_deg": 14,
+      "speed_min": 0.9,
+      "speed_max": 1.6,
+      "rate_per_s": 55,
+      "life_s": 1.4,
+      "size": 0.09,
+      "phase_id": 1,
+      "color": "#f59e0b",
+      "gravity": [
+        0,
+        -2.8,
+        0
+      ],
+      "drag": 0.2,
+      "rate_param": "dust_rate",
+      "speed_param": "dust_rate"
+    }
+  ],
+  "colliders": [
+    {
+      "id": "col_shell",
+      "kind": "kill_outside",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "half_extents": [
+        5.5,
+        5.5,
+        4.5
+      ],
+      "restitution": 0
+    }
+  ],
+  "annotations": [
+    {
+      "id": "ann_pdi",
+      "kind": "gauge",
+      "text": "PDI-101",
+      "unit": "kPa",
+      "anchor": [
+        -1.71,
+        1.838,
+        0.504
+      ],
+      "offset_px": [
+        -95,
+        -42
+      ],
+      "param_id": "delta_p_kpa",
+      "min": 0,
+      "max": 20,
+      "warn_at": 12
+    },
+    {
+      "id": "ann_eff",
+      "kind": "gauge",
+      "text": "EFF-101",
+      "unit": "%",
+      "anchor": [
+        0,
+        2.888,
+        0
+      ],
+      "offset_px": [
+        95,
+        -18
+      ],
+      "param_id": "sep_eff_pct",
+      "min": 0,
+      "max": 100,
+      "warn_at": 96
+    }
+  ],
+  "audio_cues": [
+    {
+      "id": "cyclone_rumble",
+      "kind": "noise_rumble",
+      "param_id": "inlet_flow",
+      "min_val": 0,
+      "max_val": 2.5,
+      "gain": 0.14,
+      "freq_hz": 190
+    }
+  ],
+  "storyboard": [
+    {
+      "id": "sh_1",
+      "title": "1. Dual-Macro Cyclone",
+      "caption": "Revolved shell + bolted flange + expr/table_1d sim.",
+      "start_s": 0,
+      "end_s": 10,
+      "camera_position": [
+        0,
+        0.4,
+        11.2
+      ],
+      "camera_target": [
+        0,
+        0.2,
+        0
+      ],
+      "fov_deg": 38,
+      "ease": "linear",
+      "explode_factor": 0
+    }
+  ],
+  "macro_assembly": {
+    "schema_version": "macro-assembly-v1",
+    "provenance": "AI_BLUEPRINT_ILLUSTRATIVE",
+    "title": "Demo: Cyclone Dual-Macro",
+    "units": {
+      "length": "mm"
+    },
+    "instances": [
+      {
+        "id": "CYC-101",
+        "macro_id": "cyclone.separator@1",
+        "inputs": {
+          "body_od_mm": 1800,
+          "cyl_h_mm": 2100,
+          "cone_h_mm": 2400,
+          "vortex_od_mm": 680,
+          "inlet_w_mm": 460,
+          "cutaway": true
+        },
+        "pos_mm": [
+          0,
+          200,
+          0
+        ]
+      },
+      {
+        "id": "FLG-TOP",
+        "macro_id": "flange.bolted@1",
+        "inputs": {
+          "pipe_od_mm": 680,
+          "flange_od_mm": 980,
+          "thickness_mm": 75,
+          "bolt_count": 8
+        },
+        "attach": {
+          "my_socket": "face_a",
+          "to_socket": "CYC-101.gas_outlet"
+        }
+      }
+    ],
+    "sim_instances": [
+      {
+        "id": "sim_cyc",
+        "macro_id": "sim.cyclone_separation@1",
+        "inputs": {
+          "k_dp": 2.6,
+          "nominal_flow": 1.3
+        },
+        "socket_map": {
+          "inlet": "CYC-101.inlet",
+          "gas_outlet": "CYC-101.gas_outlet",
+          "dust_underflow": "CYC-101.dust_underflow",
+          "vortex_core": "CYC-101.vortex_core"
+        },
+        "part_map": {
+          "shell_bounds": "CYC-101.body_shell"
+        }
+      }
+    ]
+  },
+  "timeline": {
+    "tracks": []
+  }
+}

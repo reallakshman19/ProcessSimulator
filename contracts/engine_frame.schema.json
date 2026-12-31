@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.studio/contracts/engine_frame.schema.json",
+  "title": "EngineFrameV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sim_time_s",
+    "step_index",
+    "status",
+    "camera_position",
+    "camera_target",
+    "camera_fov_deg",
+    "params",
+    "particle_active_count",
+    "particle_capacity",
+    "particle_stride"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "engine-frame-v1"
+    },
+    "sim_time_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "step_index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "OK",
+        "DEGRADED_CLAMPED",
+        "HALTED_INVALID"
+      ]
+    },
+    "camera_position": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "camera_target": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "camera_fov_deg": {
+      "type": "number"
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "particle_active_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "particle_capacity": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "particle_stride": {
+      "const": 8
+    },
+    "node_transforms": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "position": {
+            "$ref": "#/$defs/vec3"
+          },
+          "rotation_deg": {
+            "$ref": "#/$defs/vec3"
+          },
+          "scale": {
+            "$ref": "#/$defs/vec3"
+          }
+        }
+      }
+    },
+    "explode_factor": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "active_shot_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "active_shot_title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "active_shot_caption": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "node_slab_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "node_slab_stride": {
+      "const": 20
+    },
+    "cutaway_offset": {
+      "type": "number"
+    },
+    "cutaway_box_min": {
+      "$ref": "#/$defs/vec3"
+    },
+    "cutaway_box_max": {
+      "$ref": "#/$defs/vec3"
+    },
+    "sun_azimuth_deg": {
+      "type": "number"
+    },
+    "sun_elevation_deg": {
+      "type": "number"
+    },
+    "network_flows": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "network_potentials": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "network_levels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    }
+  },
+  "$defs": {
+    "vec3": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    }
+  }
+}

@@ -1,0 +1,812 @@
+{
+  "schema_version": "universal-pack-v1",
+  "id": "universal-thermal-hvac",
+  "version": "1.0.0",
+  "label": "Universal Heat Pump & Refrigeration",
+  "icon": "\u2744\ufe0f",
+  "description": "100% declarative vapor-compression heat pump, chiller evaporator, condenser, expansion valve, and insulated refrigerant/glycol loops.",
+  "author": "CutawayMotionStudio",
+  "license": "MIT",
+  "tags": [
+    "heat-pump",
+    "hvac",
+    "refrigeration",
+    "chiller"
+  ],
+  "audiences": [
+    "studio",
+    "architect"
+  ],
+  "geom_macros": [
+    {
+      "schema_version": "macro-geom-v1",
+      "macro_id": "hvac.compressor_unit@1",
+      "title": "Hermetic Scroll Compressor Unit",
+      "uxml_type": "HVAC_COMPRESSOR",
+      "inputs_schema": {
+        "od_mm": {
+          "type": "number",
+          "label": "Shell OD",
+          "unit": "mm",
+          "min": 350,
+          "max": 1200,
+          "step": 50,
+          "default": 620
+        }
+      },
+      "materials": [
+        {
+          "id": "body",
+          "preset": "anodized",
+          "color": "#334155",
+          "metalness": 0.65,
+          "roughness": 0.3,
+          "opacity": 0.72,
+          "edge_outline": true
+        },
+        {
+          "id": "scroll",
+          "preset": "anodized",
+          "color": "#ef4444",
+          "metalness": 0.6,
+          "roughness": 0.28,
+          "opacity": 1.0
+        }
+      ],
+      "parts": [
+        {
+          "id": "comp_shell",
+          "name": "Compressor Casing",
+          "op": "capsule",
+          "material": "body",
+          "clippable": true,
+          "clip_mask": 1,
+          "pos": [
+            0,
+            "$in.od_mm * 0.9",
+            0
+          ],
+          "geom": {
+            "radius": "$in.od_mm * 0.5",
+            "length": "$in.od_mm * 0.9"
+          }
+        },
+        {
+          "id": "scroll_rotor",
+          "name": "Scroll Rotor",
+          "op": "cylinder",
+          "material": "scroll",
+          "pos": [
+            0,
+            "$in.od_mm * 0.95",
+            0
+          ],
+          "geom": {
+            "radius": "$in.od_mm * 0.32",
+            "height": "$in.od_mm * 0.65"
+          }
+        }
+      ],
+      "sockets": {
+        "suction_in": {
+          "role": "REFRIG_LOW",
+          "pos": [
+            "-$in.od_mm * 0.55",
+            "$in.od_mm * 0.6",
+            0
+          ],
+          "dir": [
+            -1,
+            0,
+            0
+          ],
+          "bore_mm": 90
+        },
+        "discharge_out": {
+          "role": "REFRIG_HIGH",
+          "pos": [
+            0,
+            "$in.od_mm * 1.85",
+            0
+          ],
+          "dir": [
+            0,
+            1,
+            0
+          ],
+          "bore_mm": 80
+        }
+      }
+    }
+  ],
+  "route_profiles": [
+    {
+      "kind": "refrigerant_hot_gas",
+      "label": "Hot-Gas Refrigerant Line",
+      "path_mode": "orthogonal_fillet",
+      "section_kind": "tube",
+      "material_preset": "anodized",
+      "color": "#dc2626",
+      "flow_stripe": true,
+      "flow_color": "#fde047",
+      "flow_speed": 2.1,
+      "default_link": {
+        "kind": "flow",
+        "conductance": 3.8,
+        "one_way": true
+      }
+    },
+    {
+      "kind": "chilled_glycol_loop",
+      "label": "Insulated Chilled Glycol Loop",
+      "path_mode": "orthogonal_fillet",
+      "section_kind": "jacketed_tube",
+      "material_preset": "steel",
+      "color": "#0284c7",
+      "jacket_color": "#e2e8f0",
+      "jacket_opacity": 0.42,
+      "flow_stripe": true,
+      "flow_color": "#7dd3fc",
+      "flow_speed": 1.6,
+      "default_link": {
+        "kind": "flow",
+        "conductance": 4.2,
+        "delay_s": 0.4,
+        "one_way": true
+      }
+    }
+  ],
+  "socket_compat_rules": [
+    {
+      "id": "hvac_hotgas",
+      "from_roles": [
+        "REFRIG_HIGH"
+      ],
+      "to_roles": [
+        "REFRIG_LOW",
+        "COND_IN"
+      ],
+      "default_route_kind": "refrigerant_hot_gas",
+      "bidirectional": false
+    }
+  ],
+  "colormaps": [
+    {
+      "id": "chiller_temp",
+      "label": "Refrigerant Temp",
+      "unit": "C",
+      "minDefault": -5,
+      "maxDefault": 75,
+      "stops": [
+        {
+          "t": 0,
+          "hex": "#38bdf8"
+        },
+        {
+          "t": 0.45,
+          "hex": "#22c55e"
+        },
+        {
+          "t": 1,
+          "hex": "#ef4444"
+        }
+      ]
+    }
+  ],
+  "export_templates": [
+    {
+      "id": "hvac_cop_csv",
+      "label": "Heat Pump Thermal Duty CSV",
+      "format": "csv_table",
+      "filename_suffix": "heatpump_cop",
+      "sections": [
+        "params",
+        "compartments",
+        "links"
+      ]
+    },
+    {
+      "id": "hvac_sheet_html",
+      "label": "Heat Pump Commissioning Sheet (HTML)",
+      "format": "html_card",
+      "filename_suffix": "heatpump_sheet",
+      "accent_color": "#0369a1",
+      "sections": [
+        "params",
+        "compartments",
+        "links",
+        "scenarios"
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "univ_heat_pump_loop",
+      "label": "Universal Thermal: Closed-Loop Heat Pump & Chilled Tank",
+      "icon": "\u2744\ufe0f",
+      "subtitle": "Compressor speed + zero-mass evaporator & condenser HX!",
+      "kind": "ir",
+      "audiences": [
+        "studio",
+        "architect"
+      ],
+      "data": {
+        "schema_version": "motion-scene-ir-v1",
+        "scene_id": "univ_heat_pump_loop",
+        "title": "Universal Thermal Pack: Closed-Loop Chiller & Heat Pump",
+        "description": "Loaded dynamically from universal-thermal-hvac.cmspack.json \u2014 compressor lift pumps heat from the chilled tank into the warm condenser tank.",
+        "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+        "domain_packs": [
+          "universal-thermal-hvac"
+        ],
+        "units": {
+          "length": "m",
+          "time": "s"
+        },
+        "scope_notice": "Illustrative vapor-compression heat-pump thermal balance.",
+        "solver": {
+          "fixed_dt_s": 0.016,
+          "max_substeps": 4,
+          "particle_capacity": 0,
+          "rng_seed": 2002,
+          "duration_s": 20.0,
+          "loop": true
+        },
+        "params": [
+          {
+            "id": "comp_speed",
+            "label": "Compressor Speed",
+            "unit": "x",
+            "value": 1.0,
+            "min": 0.0,
+            "max": 2.0,
+            "step": 0.05,
+            "provenance": "demo_illustrative",
+            "control": "slider"
+          },
+          {
+            "id": "evap_sp",
+            "label": "Chilled Tank Setpoint",
+            "unit": "C",
+            "value": 7.0,
+            "min": 2.0,
+            "max": 18.0,
+            "step": 0.5,
+            "provenance": "demo_illustrative",
+            "control": "slider"
+          },
+          {
+            "id": "evap_temp",
+            "label": "Chilled Water Temp",
+            "unit": "C",
+            "value": 14.0,
+            "min": -5.0,
+            "max": 45.0,
+            "provenance": "demo_illustrative",
+            "control": "readonly"
+          },
+          {
+            "id": "cond_temp",
+            "label": "Warm Condenser Temp",
+            "unit": "C",
+            "value": 38.0,
+            "min": 15.0,
+            "max": 85.0,
+            "provenance": "demo_illustrative",
+            "control": "readonly"
+          },
+          {
+            "id": "cooling_kw",
+            "label": "Chiller Lift Duty",
+            "unit": "kW",
+            "value": 12.0,
+            "min": 0.0,
+            "max": 40.0,
+            "provenance": "demo_illustrative",
+            "control": "readonly"
+          },
+          {
+            "id": "pid_comp",
+            "label": "PID Modulating Load",
+            "unit": "x",
+            "value": 0.65,
+            "min": 0.0,
+            "max": 1.0,
+            "provenance": "demo_illustrative",
+            "control": "readonly"
+          },
+          {
+            "id": "evap_pull",
+            "label": "Evap Heat Extraction",
+            "unit": "kW",
+            "value": -10.0,
+            "min": -50.0,
+            "max": 0.0,
+            "provenance": "demo_illustrative",
+            "control": "readonly"
+          }
+        ],
+        "rules": [
+          {
+            "id": "r_pid",
+            "kind": "pid",
+            "input_param": "evap_temp",
+            "setpoint_param": "evap_sp",
+            "output_param": "pid_comp",
+            "kp": 0.25,
+            "ki": 0.05,
+            "kd": 0.01,
+            "bias": 0.4,
+            "out_min": 0.05,
+            "out_max": 1.0,
+            "reverse_acting": true
+          },
+          {
+            "id": "r_lift",
+            "kind": "expr",
+            "output_param": "cooling_kw",
+            "expression": "18.0 * comp_speed * pid_comp"
+          },
+          {
+            "id": "r_pull",
+            "kind": "expr",
+            "output_param": "evap_pull",
+            "expression": "-cooling_kw"
+          }
+        ],
+        "sim_network": {
+          "compartments": [
+            {
+              "id": "chilled_tank",
+              "label": "Chilled Water Evaporator",
+              "capacity": 60.0,
+              "initial_inventory": 40.0,
+              "scalars": {
+                "temp": 14.0
+              },
+              "scalar_sources": {
+                "temp": 4.5
+              },
+              "scalar_source_params": {
+                "temp": "evap_pull"
+              },
+              "scalar_params": {
+                "temp": "evap_temp"
+              }
+            },
+            {
+              "id": "cond_tank",
+              "label": "Hot Condenser Loop",
+              "capacity": 60.0,
+              "initial_inventory": 40.0,
+              "scalars": {
+                "temp": 38.0
+              },
+              "scalar_sources": {
+                "temp": -6.0
+              },
+              "scalar_source_params": {
+                "temp": "cooling_kw"
+              },
+              "scalar_params": {
+                "temp": "cond_temp"
+              }
+            },
+            {
+              "id": "ambient_air",
+              "label": "Outdoor Rejection Air",
+              "capacity": 100.0,
+              "initial_inventory": 50.0,
+              "is_boundary": true,
+              "scalars": {
+                "temp": 26.0
+              }
+            }
+          ],
+          "links": [
+            {
+              "id": "L_COND_REJ",
+              "label": "Condenser Coil Rejection",
+              "kind": "heat_transfer",
+              "exchange_scalar": "temp",
+              "from_compartment": "cond_tank",
+              "to_compartment": "ambient_air",
+              "conductance": 2.4
+            },
+            {
+              "id": "L_EVAP_GAIN",
+              "label": "Room Thermal Load",
+              "kind": "heat_transfer",
+              "exchange_scalar": "temp",
+              "from_compartment": "ambient_air",
+              "to_compartment": "chilled_tank",
+              "conductance": 1.2
+            }
+          ]
+        },
+        "scenarios": [
+          {
+            "id": "nominal",
+            "label": "Normal Chiller (7 C)",
+            "icon": "\u2744\ufe0f",
+            "param_overrides": {
+              "comp_speed": 1.0,
+              "evap_sp": 7.0
+            }
+          },
+          {
+            "id": "boost_chill",
+            "label": "Turbo Deep Chill (3 C)",
+            "icon": "\ud83e\uddca",
+            "param_overrides": {
+              "comp_speed": 1.9,
+              "evap_sp": 3.0
+            }
+          },
+          {
+            "id": "comp_off",
+            "label": "Compressor Shutdown",
+            "icon": "\u23f9\ufe0f",
+            "param_overrides": {
+              "comp_speed": 0.0
+            }
+          }
+        ],
+        "lighting": {
+          "preset": "studio",
+          "crease_edges": true,
+          "shadows": true
+        },
+        "camera": {
+          "position": [
+            0,
+            2.0,
+            10.8
+          ],
+          "target": [
+            0,
+            0.5,
+            0
+          ],
+          "fov_deg": 38,
+          "projection": "perspective"
+        },
+        "cutaway": {
+          "enabled": true,
+          "mode": "plane",
+          "axis": "z",
+          "offset": 0.15,
+          "invert": false,
+          "cap_fill": true,
+          "cap_color": "#0ea5e9",
+          "cap_hatch": true
+        },
+        "materials": [
+          {
+            "id": "m_hx",
+            "preset": "steel",
+            "color": "#94a3b8",
+            "metalness": 0.58,
+            "roughness": 0.34,
+            "opacity": 0.55,
+            "edge_outline": true
+          },
+          {
+            "id": "m_comp",
+            "preset": "anodized",
+            "color": "#475569",
+            "metalness": 0.65,
+            "roughness": 0.28,
+            "opacity": 1.0
+          },
+          {
+            "id": "m_hot",
+            "preset": "anodized",
+            "color": "#dc2626",
+            "metalness": 0.5,
+            "roughness": 0.3,
+            "opacity": 0.96,
+            "flow_stripe": true,
+            "flow_speed": 1.8,
+            "flow_color": "#fde047"
+          },
+          {
+            "id": "m_cold",
+            "preset": "anodized",
+            "color": "#0284c7",
+            "metalness": 0.5,
+            "roughness": 0.3,
+            "opacity": 0.96,
+            "flow_stripe": true,
+            "flow_speed": 1.8,
+            "flow_color": "#7dd3fc"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "evap_vessel",
+            "parent_id": null,
+            "name": "Chilled Evaporator Tank",
+            "kind": "capsule",
+            "material_id": "m_hx",
+            "position": [
+              -3.0,
+              0.5,
+              0
+            ],
+            "rotation_deg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "clippable": true,
+            "bindings": {
+              "compartment_id": "chilled_tank",
+              "field_param": "evap_temp",
+              "field_colormap": "chiller_temp",
+              "field_min": -5,
+              "field_max": 60,
+              "field_strength": 0.72
+            },
+            "geom": {
+              "radius": 0.95,
+              "length": 2.2
+            }
+          },
+          {
+            "id": "cond_vessel",
+            "parent_id": null,
+            "name": "Hot Condenser Tank",
+            "kind": "capsule",
+            "material_id": "m_hx",
+            "position": [
+              3.0,
+              0.5,
+              0
+            ],
+            "rotation_deg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "clippable": true,
+            "bindings": {
+              "compartment_id": "cond_tank",
+              "field_param": "cond_temp",
+              "field_colormap": "chiller_temp",
+              "field_min": -5,
+              "field_max": 75,
+              "field_strength": 0.72
+            },
+            "geom": {
+              "radius": 0.95,
+              "length": 2.2
+            }
+          },
+          {
+            "id": "compressor",
+            "parent_id": null,
+            "name": "Scroll Compressor",
+            "kind": "cylinder",
+            "material_id": "m_comp",
+            "position": [
+              0,
+              1.8,
+              0
+            ],
+            "rotation_deg": [
+              90,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "bindings": {
+              "spin_param": "comp_speed",
+              "spin_axis": "z",
+              "spin_deg_per_s": -280
+            },
+            "geom": {
+              "radius": 0.52,
+              "height": 0.45
+            }
+          },
+          {
+            "id": "hot_gas_line",
+            "parent_id": null,
+            "name": "Hot Gas Discharge",
+            "kind": "tube",
+            "material_id": "m_hot",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation_deg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "bindings": {
+              "flow_param": "comp_speed"
+            },
+            "geom": {
+              "radius": 0.14,
+              "corner_mode": "fillet_elbow",
+              "bend_radius": 0.3,
+              "tubular_segments": 40,
+              "closed": false,
+              "points": [
+                [
+                  0.5,
+                  1.8,
+                  0
+                ],
+                [
+                  2.05,
+                  1.8,
+                  0
+                ]
+              ]
+            }
+          },
+          {
+            "id": "suction_line",
+            "parent_id": null,
+            "name": "Cold Suction Return",
+            "kind": "tube",
+            "material_id": "m_cold",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation_deg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "bindings": {
+              "flow_param": "comp_speed"
+            },
+            "geom": {
+              "radius": 0.14,
+              "corner_mode": "fillet_elbow",
+              "bend_radius": 0.3,
+              "tubular_segments": 40,
+              "closed": false,
+              "points": [
+                [
+                  -2.05,
+                  1.8,
+                  0
+                ],
+                [
+                  -0.5,
+                  1.8,
+                  0
+                ]
+              ]
+            }
+          },
+          {
+            "id": "liquid_exp_line",
+            "parent_id": null,
+            "name": "Expansion Return Line",
+            "kind": "tube",
+            "material_id": "m_cold",
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotation_deg": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ],
+            "visible": true,
+            "bindings": {
+              "flow_param": "comp_speed"
+            },
+            "geom": {
+              "radius": 0.12,
+              "corner_mode": "fillet_elbow",
+              "bend_radius": 0.3,
+              "tubular_segments": 40,
+              "closed": false,
+              "points": [
+                [
+                  2.05,
+                  -0.5,
+                  0
+                ],
+                [
+                  -2.05,
+                  -0.5,
+                  0
+                ]
+              ]
+            }
+          }
+        ],
+        "emitters": [],
+        "colliders": [],
+        "annotations": [
+          {
+            "id": "ann_evap",
+            "kind": "badge",
+            "text": "EVAPORATOR",
+            "anchor": [
+              -3.0,
+              2.2,
+              0
+            ],
+            "offset_px": [
+              0,
+              -18
+            ],
+            "param_id": "evap_temp",
+            "unit": "C",
+            "color": "#38bdf8"
+          },
+          {
+            "id": "ann_cond",
+            "kind": "badge",
+            "text": "CONDENSER",
+            "anchor": [
+              3.0,
+              2.2,
+              0
+            ],
+            "offset_px": [
+              0,
+              -18
+            ],
+            "param_id": "cond_temp",
+            "unit": "C",
+            "color": "#ef4444"
+          }
+        ],
+        "audio_cues": [],
+        "storyboard": [],
+        "timeline": {
+          "tracks": []
+        }
+      }
+    }
+  ]
+}

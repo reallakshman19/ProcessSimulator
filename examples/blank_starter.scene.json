@@ -1,0 +1,328 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "blank_starter",
+  "title": "Blank Starter Template (Generic Housing)",
+  "description": "Minimal starting point for authoring any 3D/2.5D engineering cutaway animation.",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "units": {
+    "length": "m",
+    "time": "s"
+  },
+  "scope_notice": "Generic starter animation template \u2014 replace geometry, parameters, and tags with your own authored inputs.",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 600,
+    "rng_seed": 101,
+    "duration_s": 8.0,
+    "loop": true
+  },
+  "params": [
+    {
+      "id": "flow_rate",
+      "label": "Flow Rate",
+      "unit": "u/s",
+      "value": 1.0,
+      "min": 0.0,
+      "max": 2.5,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "level_frac",
+      "label": "Fill Level",
+      "unit": "frac",
+      "value": 0.45,
+      "min": 0.05,
+      "max": 0.9,
+      "step": 0.01,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    }
+  ],
+  "rules": [],
+  "camera": {
+    "position": [
+      0,
+      0.8,
+      12.5
+    ],
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "fov_deg": 38,
+    "projection": "perspective"
+  },
+  "cutaway": {
+    "enabled": true,
+    "axis": "z",
+    "offset": 0.05,
+    "invert": false
+  },
+  "materials": [
+    {
+      "id": "shell_steel",
+      "preset": "steel",
+      "color": "#94a3b8",
+      "metalness": 0.55,
+      "roughness": 0.42,
+      "opacity": 0.48
+    },
+    {
+      "id": "pipe_dark",
+      "preset": "steel",
+      "color": "#475569",
+      "metalness": 0.65,
+      "roughness": 0.35,
+      "opacity": 1.0
+    },
+    {
+      "id": "fluid_blue",
+      "preset": "fluid",
+      "color": "#38bdf8",
+      "metalness": 0.1,
+      "roughness": 0.2,
+      "opacity": 0.78
+    }
+  ],
+  "nodes": [
+    {
+      "id": "housing",
+      "parent_id": null,
+      "name": "Main Housing",
+      "kind": "capsule",
+      "material_id": "shell_steel",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "geom": {
+        "radius": 1.6,
+        "length": 4.2
+      }
+    },
+    {
+      "id": "inlet_pipe",
+      "parent_id": null,
+      "name": "Inlet Port",
+      "kind": "cylinder",
+      "material_id": "pipe_dark",
+      "position": [
+        -3.6,
+        0.3,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": false,
+      "geom": {
+        "radius": 0.28,
+        "height": 1.8
+      }
+    },
+    {
+      "id": "outlet_pipe",
+      "parent_id": null,
+      "name": "Outlet Port",
+      "kind": "cylinder",
+      "material_id": "pipe_dark",
+      "position": [
+        3.6,
+        -0.3,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": false,
+      "geom": {
+        "radius": 0.28,
+        "height": 1.8
+      }
+    },
+    {
+      "id": "fluid_body",
+      "parent_id": null,
+      "name": "Internal Fluid",
+      "kind": "fluid_volume",
+      "material_id": "fluid_blue",
+      "position": [
+        0,
+        -1.45,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": false,
+      "geom": {
+        "width": 5.2,
+        "max_height": 2.9,
+        "depth": 2.2
+      },
+      "bindings": {
+        "fill_param": "level_frac"
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "id": "inlet_stream",
+      "origin": [
+        -3.3,
+        0.3,
+        0
+      ],
+      "jitter": [
+        0.05,
+        0.14,
+        0.1
+      ],
+      "direction": [
+        1,
+        -0.08,
+        0
+      ],
+      "spread_deg": 18,
+      "speed_min": 2.0,
+      "speed_max": 3.2,
+      "rate_per_s": 55,
+      "life_s": 2.1,
+      "size": 0.085,
+      "phase_id": 0,
+      "color": "#0ea5e9",
+      "gravity": [
+        0,
+        -1.4,
+        0
+      ],
+      "drag": 0.25,
+      "rate_param": "flow_rate",
+      "speed_param": "flow_rate"
+    }
+  ],
+  "colliders": [
+    {
+      "id": "vessel_floor",
+      "kind": "floor_plane",
+      "center": [
+        0,
+        -1.35,
+        0
+      ],
+      "half_extents": [
+        4,
+        0.1,
+        2
+      ],
+      "restitution": 0.25,
+      "y_floor": -1.35
+    },
+    {
+      "id": "bounds",
+      "kind": "kill_outside",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "half_extents": [
+        5.5,
+        3.0,
+        2.5
+      ],
+      "restitution": 0.0
+    }
+  ],
+  "annotations": [
+    {
+      "id": "lbl_inlet",
+      "kind": "label",
+      "text": "INLET PORT",
+      "subtext": "Editable IR anchor",
+      "anchor": [
+        -3.6,
+        0.65,
+        0
+      ],
+      "offset_px": [
+        -30,
+        -34
+      ]
+    },
+    {
+      "id": "lbl_body",
+      "kind": "label",
+      "text": "GENERIC HOUSING",
+      "subtext": "Replace via JSON",
+      "anchor": [
+        0,
+        1.65,
+        0
+      ],
+      "offset_px": [
+        0,
+        -32
+      ]
+    },
+    {
+      "id": "lbl_outlet",
+      "kind": "label",
+      "text": "OUTLET PORT",
+      "anchor": [
+        3.6,
+        -0.7,
+        0
+      ],
+      "offset_px": [
+        25,
+        30
+      ]
+    }
+  ],
+  "audio_cues": [],
+  "timeline": {
+    "tracks": []
+  }
+}

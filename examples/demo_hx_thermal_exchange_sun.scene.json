@@ -1,0 +1,132 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "demo_hx_thermal_exchange_sun",
+  "title": "Shell & Tube HX Thermal Exchange + Solar Loop",
+  "description": "Demonstrates non-mixing heat_transfer conductance across exchanger walls, fouling factor degradation, and daylight solar elevation gain (sun_factor).",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "domain_packs": ["process-piping"],
+  "units": { "length": "m", "time": "s" },
+  "scope_notice": "Conceptual 1D shell/tube thermal balance + solar irradiation showcase — illustrative only.",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 400,
+    "rng_seed": 707,
+    "duration_s": 14.0,
+    "loop": true
+  },
+  "params": [
+    { "id": "hx_fouling_health", "label": "HX Cleanliness Factor", "unit": "x", "value": 1.0, "min": 0.15, "max": 1.0, "step": 0.05, "provenance": "demo_illustrative", "control": "slider" },
+    { "id": "hot_temp", "label": "Hot Shell Temp", "unit": "C", "value": 92.0, "min": 15.0, "max": 150.0, "provenance": "demo_illustrative", "control": "readonly" },
+    { "id": "cold_temp", "label": "Cold Tube Outlet Temp", "unit": "C", "value": 24.0, "min": 10.0, "max": 120.0, "provenance": "demo_illustrative", "control": "readonly" },
+    { "id": "hx_duty_kw", "label": "HX Heat Duty Q", "unit": "kW", "value": 320.0, "min": 0.0, "max": 800.0, "provenance": "demo_illustrative", "control": "readonly" },
+    { "id": "solar_heat_kw", "label": "Solar Collector Pre-Heat", "unit": "kW", "value": 45.0, "min": 0.0, "max": 120.0, "provenance": "demo_illustrative", "control": "readonly" }
+  ],
+  "rules": [
+    { "id": "r_solar_gain", "kind": "expr", "output_param": "solar_heat_kw", "expression": "clamp(110 * sun_factor, 0, 120)" }
+  ],
+  "sim_network": {
+    "compartments": [
+      {
+        "id": "hot_shell",
+        "label": "Hot Process Shell",
+        "capacity": 80,
+        "initial_inventory": 60,
+        "potential_min": 0,
+        "potential_max": 10,
+        "scalars": { "temp": 92 },
+        "scalar_source_params": { "temp": "solar_heat_kw" },
+        "scalar_params": { "temp": "hot_temp" }
+      },
+      {
+        "id": "cold_tubes",
+        "label": "Cooling Water Tubes",
+        "capacity": 80,
+        "initial_inventory": 55,
+        "potential_min": 0,
+        "potential_max": 10,
+        "scalars": { "temp": 24 },
+        "scalar_sources": { "temp": -18 },
+        "scalar_params": { "temp": "cold_temp" }
+      }
+    ],
+    "links": [
+      {
+        "id": "L_HX_WALL",
+        "label": "Shell-to-Tube Conductance",
+        "kind": "heat_transfer",
+        "exchange_scalar": "temp",
+        "from_compartment": "hot_shell",
+        "to_compartment": "cold_tubes",
+        "conductance": 5.2,
+        "exponent": 1.0,
+        "opening_param": "hx_fouling_health",
+        "flow_param": "hx_duty_kw"
+      }
+    ]
+  },
+  "scenarios": [
+    { "id": "clean_hx", "label": "Clean Exchanger", "icon": "✨", "param_overrides": { "hx_fouling_health": 1.0 }, "sun_elevation_deg": 62 },
+    { "id": "fouled_hx", "label": "Severe Fouling", "icon": "⚠️", "param_overrides": { "hx_fouling_health": 0.25 }, "sun_elevation_deg": 28 }
+  ],
+  "lighting": { "preset": "daylight", "sun_azimuth_deg": 120, "sun_elevation_deg": 55, "crease_edges": true, "shadows": true },
+  "camera": { "position": [0.4, 1.8, 9.6], "target": [0, 0.2, 0], "fov_deg": 38, "projection": "perspective" },
+  "cutaway": { "enabled": true, "mode": "plane", "axis": "z", "offset": 0.15, "invert": false, "cap_fill": true, "cap_color": "#f97316", "cap_hatch": true },
+  "materials": [
+    { "id": "shell_mat", "preset": "steel", "color": "#94a3b8", "metalness": 0.55, "roughness": 0.35, "opacity": 0.45 },
+    { "id": "tube_mat", "preset": "anodized", "color": "#0284c7", "metalness": 0.65, "roughness": 0.3, "opacity": 1.0, "flow_stripe": true, "flow_speed": 1.6, "flow_color": "#38bdf8" }
+  ],
+  "nodes": [
+    {
+      "id": "hx_shell",
+      "parent_id": null,
+      "name": "Shell Barrel",
+      "kind": "capsule",
+      "material_id": "shell_mat",
+      "position": [0, 0.2, 0],
+      "rotation_deg": [0, 0, 90],
+      "scale": [1, 1, 1],
+      "visible": true,
+      "clippable": true,
+      "geom": { "radius": 0.95, "length": 3.8 },
+      "bindings": { "compartment_id": "hot_shell", "field_param": "hot_temp", "field_colormap": "thermal", "field_min": 20, "field_max": 120, "field_strength": 0.65 }
+    },
+    {
+      "id": "hx_tube_bank",
+      "parent_id": null,
+      "name": "Cooling Water Bundle",
+      "kind": "cylinder",
+      "material_id": "tube_mat",
+      "position": [0, 0.2, 0],
+      "rotation_deg": [0, 0, 90],
+      "scale": [1, 1, 1],
+      "visible": true,
+      "geom": { "radius": 0.45, "height": 4.4 },
+      "bindings": { "compartment_id": "cold_tubes", "field_param": "cold_temp", "field_colormap": "thermal", "field_min": 20, "field_max": 95, "field_strength": 0.7 }
+    }
+  ],
+  "emitters": [
+    {
+      "id": "em_coolant",
+      "origin": [-2.4, 0.2, 0],
+      "direction": [1, 0, 0],
+      "spread_deg": 8,
+      "speed_min": 2.0,
+      "speed_max": 2.8,
+      "rate_per_s": 40,
+      "life_s": 1.6,
+      "size": 0.08,
+      "phase_id": 0,
+      "color": "#38bdf8",
+      "gravity": [0, 0, 0],
+      "drag": 0.1
+    }
+  ],
+  "colliders": [],
+  "annotations": [
+    { "id": "ti_hot", "kind": "gauge", "text": "TI-HOT", "unit": "°C", "param_id": "hot_temp", "min": 15, "max": 140, "warn_at": 105, "anchor": [0, 1.25, 0], "offset_px": [-80, -30] },
+    { "id": "ti_cold", "kind": "gauge", "text": "TI-COLD", "unit": "°C", "param_id": "cold_temp", "min": 10, "max": 100, "warn_at": 65, "anchor": [1.8, 0.2, 0], "offset_px": [85, -24] }
+  ],
+  "audio_cues": [],
+  "timeline": { "tracks": [] }
+}

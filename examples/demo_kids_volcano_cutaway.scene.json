@@ -1,0 +1,384 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "demo_kids_volcano_cutaway",
+  "title": "Cutaway Volcano Lab (Magma Pressure & Eruption)",
+  "description": "Slice open the volcano to see magma pressure build up inside Earth's crust until the crater erupts!",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "domain_packs": [
+    "kids-stem"
+  ],
+  "units": {
+    "length": "m",
+    "time": "s"
+  },
+  "scope_notice": "Kids STEM interactive cutaway volcano model.",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 700,
+    "rng_seed": 505,
+    "duration_s": 16.0,
+    "loop": true
+  },
+  "params": [
+    {
+      "id": "magma_heat",
+      "label": "Deep Earth Heat",
+      "unit": "x",
+      "value": 1.2,
+      "min": 0.0,
+      "max": 2.5,
+      "step": 0.1,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "chamber_pressure",
+      "label": "Magma Pressure",
+      "unit": "bar",
+      "value": 4.0,
+      "min": 0.0,
+      "max": 10.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    },
+    {
+      "id": "erupt_power",
+      "label": "Eruption Intensity",
+      "unit": "x",
+      "value": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "provenance": "demo_illustrative",
+      "control": "readonly"
+    }
+  ],
+  "rules": [
+    {
+      "id": "r_erupt",
+      "kind": "threshold_hysteresis",
+      "input_param": "chamber_pressure",
+      "output_param": "erupt_power",
+      "set_high": 7.5,
+      "reset_low": 4.2,
+      "open_time_s": 0.25,
+      "close_time_s": 0.9
+    }
+  ],
+  "sim_network": {
+    "compartments": [
+      {
+        "id": "magma_chamber",
+        "label": "Magma Chamber",
+        "capacity": 60.0,
+        "initial_inventory": 26.0,
+        "potential_min": 0.0,
+        "potential_max": 10.0,
+        "source_param": "magma_heat",
+        "source_gain": 6.5,
+        "potential_param": "chamber_pressure"
+      },
+      {
+        "id": "sky",
+        "label": "Atmosphere",
+        "capacity": 100.0,
+        "initial_inventory": 0.0,
+        "potential_min": 0.0,
+        "potential_max": 10.0,
+        "is_boundary": true
+      }
+    ],
+    "links": [
+      {
+        "id": "L_CRATER",
+        "from_compartment": "magma_chamber",
+        "to_compartment": "sky",
+        "conductance": 14.0,
+        "exponent": 0.5,
+        "opening_param": "erupt_power",
+        "one_way": true
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "erupt_now",
+      "label": "Trigger Eruption!",
+      "icon": "\ud83c\udf0b",
+      "param_overrides": {
+        "magma_heat": 2.4
+      },
+      "cutaway_enabled": true
+    },
+    {
+      "id": "cool_down",
+      "label": "Cool Magma",
+      "icon": "\u2744\ufe0f",
+      "param_overrides": {
+        "magma_heat": 0.1
+      }
+    },
+    {
+      "id": "slice_view",
+      "label": "Slice Volcano",
+      "icon": "\u2702\ufe0f",
+      "cutaway_enabled": true,
+      "explode_override": 0.0
+    },
+    {
+      "id": "lift_crust",
+      "label": "Lift Crust Layer",
+      "icon": "\ud83d\udca5",
+      "cutaway_enabled": true,
+      "explode_override": 0.75
+    }
+  ],
+  "lighting": {
+    "preset": "daylight",
+    "sun_azimuth_deg": 50,
+    "sun_elevation_deg": 48,
+    "crease_edges": true,
+    "shadows": true
+  },
+  "camera": {
+    "position": [
+      0.0,
+      2.8,
+      10.8
+    ],
+    "target": [
+      0.0,
+      1.4,
+      0.0
+    ],
+    "fov_deg": 38,
+    "projection": "perspective"
+  },
+  "cutaway": {
+    "enabled": true,
+    "mode": "plane",
+    "axis": "z",
+    "offset": 0.05,
+    "invert": false,
+    "cap_fill": true,
+    "cap_color": "#78350f",
+    "cap_hatch": true
+  },
+  "materials": [
+    {
+      "id": "m_rock",
+      "preset": "matte",
+      "color": "#57534e",
+      "metalness": 0.05,
+      "roughness": 0.92,
+      "opacity": 1.0,
+      "edge_outline": true
+    },
+    {
+      "id": "m_magma",
+      "preset": "emissive",
+      "color": "#ef4444",
+      "emissive": "#f97316",
+      "metalness": 0.1,
+      "roughness": 0.35,
+      "opacity": 1.0
+    }
+  ],
+  "nodes": [
+    {
+      "id": "volcano_crust",
+      "parent_id": null,
+      "name": "Volcano Rock Crust",
+      "kind": "revolve_profile",
+      "material_id": "m_rock",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "clippable": true,
+      "explode_vector": [
+        0,
+        1.5,
+        0
+      ],
+      "geom": {
+        "segments": 36,
+        "profile": [
+          [
+            3.4,
+            0.0
+          ],
+          [
+            2.2,
+            1.5
+          ],
+          [
+            0.85,
+            3.2
+          ],
+          [
+            0.55,
+            3.2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "magma_pool",
+      "parent_id": null,
+      "name": "Magma Chamber",
+      "kind": "capsule",
+      "material_id": "m_magma",
+      "position": [
+        0,
+        0.4,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "emissive_param": "erupt_power"
+      },
+      "geom": {
+        "radius": 0.85,
+        "length": 1.4
+      }
+    },
+    {
+      "id": "magma_pipe",
+      "parent_id": null,
+      "name": "Main Magma Conduit",
+      "kind": "cylinder",
+      "material_id": "m_magma",
+      "position": [
+        0,
+        1.7,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "bindings": {
+        "emissive_param": "erupt_power"
+      },
+      "geom": {
+        "radius_bottom": 0.55,
+        "radius_top": 0.32,
+        "height": 3.0
+      }
+    }
+  ],
+  "emitters": [
+    {
+      "id": "em_lava",
+      "origin": [
+        0,
+        3.25,
+        0
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "spread_deg": 32,
+      "speed_min": 3.0,
+      "speed_max": 5.5,
+      "rate_per_s": 140,
+      "life_s": 1.8,
+      "size": 0.14,
+      "phase_id": 1,
+      "color": "#f97316",
+      "gravity": [
+        0,
+        -4.5,
+        0
+      ],
+      "drag": 0.08,
+      "rate_param": "erupt_power",
+      "speed_param": "erupt_power"
+    }
+  ],
+  "colliders": [
+    {
+      "id": "c_gnd",
+      "kind": "floor_plane",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "half_extents": [
+        12,
+        0.1,
+        12
+      ],
+      "restitution": 0.25,
+      "y_floor": 0.0
+    }
+  ],
+  "annotations": [
+    {
+      "id": "ann_mp",
+      "kind": "gauge",
+      "text": "MAGMA PRESSURE",
+      "anchor": [
+        0,
+        0.6,
+        0
+      ],
+      "offset_px": [
+        90,
+        0
+      ],
+      "param_id": "chamber_pressure",
+      "unit": "bar",
+      "min": 0,
+      "max": 10,
+      "warn_at": 7.5
+    }
+  ],
+  "audio_cues": [
+    {
+      "id": "aud_erupt",
+      "kind": "noise_rumble",
+      "param_id": "erupt_power",
+      "min_val": 0.1,
+      "max_val": 1.0,
+      "gain": 0.22
+    }
+  ],
+  "storyboard": [],
+  "timeline": {
+    "tracks": []
+  }
+}

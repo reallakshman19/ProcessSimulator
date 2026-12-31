@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.studio/contracts/macro_sim.schema.json",
+  "title": "MacroSimV1",
+  "type": "object",
+  "required": ["schema_version", "macro_id", "title", "required_sockets", "controls", "states", "rules"],
+  "properties": {
+    "schema_version": { "const": "macro-sim-v1" },
+    "macro_id": { "type": "string", "pattern": "^[a-z0-9._-]+@[0-9]+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "required_sockets": { "type": "array", "items": { "type": "string" } },
+    "inputs_schema": { "type": "object" },
+    "controls": { "type": "array" },
+    "states": { "type": "array" },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "output_param"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["threshold_hysteresis", "linear_map", "clamp", "sine_wave", "integrator_balance", "expr", "table_1d", "pid"] }
+        },
+        "additionalProperties": true
+      }
+    },
+    "socket_bindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["emitter_at_socket", "collider_from_part", "drive_node", "instrument_at_socket", "audio_cue"] },
+          "socket": { "type": "string" },
+          "part": { "type": "string" },
+          "config": { "type": "object" }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

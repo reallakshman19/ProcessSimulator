@@ -1,0 +1,323 @@
+{
+  "schema_version": "motion-scene-ir-v1",
+  "scene_id": "demo_mech_gantry_kinematics",
+  "title": "Articulated Gear & Slider Linkage (Declarative Rigid Joints)",
+  "description": "Lightweight non-organic hard-surface kinematics driven by revolute, prismatic, and gear_couple joints.",
+  "provenance": "DEMO_ILLUSTRATIVE_ONLY",
+  "domain_packs": [
+    "mechanical"
+  ],
+  "units": {
+    "length": "m",
+    "time": "s"
+  },
+  "scope_notice": "Illustrative hard-surface kinematic animation \u2014 conceptual only.",
+  "solver": {
+    "fixed_dt_s": 0.016,
+    "max_substeps": 4,
+    "particle_capacity": 0,
+    "rng_seed": 202,
+    "duration_s": 8.0,
+    "loop": true
+  },
+  "params": [
+    {
+      "id": "drive_deg",
+      "label": "Primary Shaft Angle",
+      "unit": "deg",
+      "value": 0.0,
+      "min": 0.0,
+      "max": 720.0,
+      "step": 5.0,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    },
+    {
+      "id": "slider_x",
+      "label": "Carriage Travel",
+      "unit": "m",
+      "value": 0.0,
+      "min": -2.0,
+      "max": 2.0,
+      "step": 0.05,
+      "provenance": "demo_illustrative",
+      "control": "slider"
+    }
+  ],
+  "rules": [],
+  "joints": [
+    {
+      "id": "j_pinion",
+      "kind": "revolute",
+      "target_node_id": "gear_pinion",
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "angle_param": "drive_deg",
+      "multiplier": 1.0
+    },
+    {
+      "id": "j_driven",
+      "kind": "gear_couple",
+      "driver_node_id": "gear_pinion",
+      "driven_node_id": "gear_driven",
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "ratio": -0.5
+    },
+    {
+      "id": "j_slider",
+      "kind": "prismatic",
+      "target_node_id": "carriage",
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "travel_param": "slider_x",
+      "multiplier": 1.0
+    }
+  ],
+  "lighting": {
+    "preset": "studio",
+    "crease_edges": true,
+    "shadows": true
+  },
+  "camera": {
+    "position": [
+      0.0,
+      2.5,
+      9.5
+    ],
+    "target": [
+      0.0,
+      0.5,
+      0.0
+    ],
+    "fov_deg": 38,
+    "projection": "perspective"
+  },
+  "cutaway": {
+    "enabled": false,
+    "mode": "plane",
+    "axis": "z",
+    "offset": 0.0,
+    "invert": false
+  },
+  "materials": [
+    {
+      "id": "m_base",
+      "preset": "anodized",
+      "color": "#334155",
+      "metalness": 0.72,
+      "roughness": 0.3,
+      "opacity": 1.0,
+      "edge_outline": true
+    },
+    {
+      "id": "m_blue",
+      "preset": "anodized",
+      "color": "#38bdf8",
+      "metalness": 0.65,
+      "roughness": 0.25,
+      "opacity": 1.0,
+      "edge_outline": true
+    },
+    {
+      "id": "m_amber",
+      "preset": "anodized",
+      "color": "#f59e0b",
+      "metalness": 0.55,
+      "roughness": 0.3,
+      "opacity": 1.0,
+      "edge_outline": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "rail",
+      "parent_id": null,
+      "name": "Linear Guide Rail",
+      "kind": "box",
+      "material_id": "m_base",
+      "position": [
+        0,
+        1.6,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 5.6,
+        "height": 0.28,
+        "depth": 0.36
+      }
+    },
+    {
+      "id": "carriage",
+      "parent_id": "rail",
+      "name": "Prismatic Carriage",
+      "kind": "box",
+      "material_id": "m_amber",
+      "position": [
+        0,
+        0.28,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "width": 0.85,
+        "height": 0.42,
+        "depth": 0.52
+      }
+    },
+    {
+      "id": "gear_pinion",
+      "parent_id": null,
+      "name": "Drive Pinion",
+      "kind": "group",
+      "position": [
+        -1.2,
+        -0.4,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true
+    },
+    {
+      "id": "gear_pinion_wheel",
+      "parent_id": "gear_pinion",
+      "name": "Pinion Drum",
+      "kind": "cylinder",
+      "material_id": "m_blue",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 0.75,
+        "height": 0.28
+      }
+    },
+    {
+      "id": "gear_driven",
+      "parent_id": null,
+      "name": "Driven Gear (1:2)",
+      "kind": "group",
+      "position": [
+        1.05,
+        -0.4,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true
+    },
+    {
+      "id": "gear_driven_wheel",
+      "parent_id": "gear_driven",
+      "name": "Driven Drum",
+      "kind": "cylinder",
+      "material_id": "m_amber",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "visible": true,
+      "geom": {
+        "radius": 1.5,
+        "height": 0.28
+      }
+    }
+  ],
+  "emitters": [],
+  "colliders": [],
+  "annotations": [],
+  "audio_cues": [],
+  "storyboard": [],
+  "timeline": {
+    "tracks": [
+      {
+        "id": "tr_ang",
+        "target": "param.drive_deg",
+        "value_type": "scalar",
+        "keyframes": [
+          {
+            "t": 0.0,
+            "v": 0,
+            "ease": "linear"
+          },
+          {
+            "t": 8.0,
+            "v": 720,
+            "ease": "linear"
+          }
+        ]
+      }
+    ]
+  }
+}
