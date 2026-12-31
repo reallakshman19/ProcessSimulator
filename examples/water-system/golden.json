@@ -1,0 +1,21 @@
+{
+  "editor_commit": "0464beb812700363402c0125166ff1e34a653c49",
+  "mode": "illustrative",
+  "level_at_8s": {
+    "Normal": 0.9,
+    "ValveClosure": 0.45,
+    "PumpTrip": 0.5,
+    "DrawOff": 0.3
+  },
+  "sha256": {
+    "DrawOff.intent.json": "d54bb2f36ee20f9c47643fa3c1e701f41ed2661225458854cf953ab94a7498c6",
+    "DrawOff.uxml": "a3f8b2edeea4b7bc9c3add29c15f478e814b3667ba34c91efecf9082f2a391f0",
+    "Geometry.uxml": "ec3bc9a894578345abd714c858f0b06abad91ce0502e184f604d7186bd5ea7e2",
+    "Normal.intent.json": "a2610470e4e776fbf525298e80acf1463616610350468252bf9cb2ced47f0f7a",
+    "Normal.uxml": "51ea0f5c774c8f6bf140044fddee134893cfb7df9c17a408ab833057e013027c",
+    "PumpTrip.intent.json": "2870b057ccf8f0b0438704b85d3527a7dfdfba02f0bf7fd30121aa7c74cfcfa5",
+    "PumpTrip.uxml": "8527eb59972fbf8ac00626f5da43c29684ed693ae1a374f2a6841b8c8f350bfd",
+    "ValveClosure.intent.json": "8cc844b163912c78be5a20c290bfaf4d4c1045ed6bd87c41dc5c655decffe35a",
+    "ValveClosure.uxml": "fc1b12150fcba254a2e2a5c561f1e33c08137ad5bb05a08896c4f95261b0e56b"
+  }
+}
