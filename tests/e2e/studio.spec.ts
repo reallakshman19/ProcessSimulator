@@ -159,8 +159,15 @@ test.describe("CutawayMotionStudio v0.9 — Unified Dual-Macro Skid + Socket Rou
     await page.goto("./");
     await page.getByTestId("open-pack-manager-btn").click();
     await expect(page.getByTestId("pack-manager-modal")).toBeVisible();
-    await page.getByTestId("install-starter-universal-foundation").click();
-    await expect(page.getByTestId("pack-manager-status")).toContainText("Universal Foundation");
+    const starter = page.getByTestId("install-starter-universal-foundation");
+    const response = page.waitForResponse("**/packs/universal-foundation.cmspack.json");
+    await starter.click();
+    expect((await response).status()).toBe(200);
+    // Installation also fingerprints the pack and waits for IndexedDB persistence.
+    await expect(page.getByTestId("pack-manager-status")).toContainText(
+      'Installed "Universal Foundation Primitives"', { timeout: 15_000 },
+    );
+    await expect(starter).toContainText("Reinstall / Load");
     await page.getByTestId("close-pack-manager-btn").click();
 
     await page.getByTestId("switch-to-architect-btn").click();
