@@ -1,3 +1,4 @@
+import { validateMesh } from "./shared/mesh.mjs";
 import { extractExprIdentifiers, validateMathExpr } from "./exprEval";
 import type { SceneIr, ValidationIssue } from "./ir";
 
@@ -8,7 +9,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
 const ruleKinds = new Set(["threshold_hysteresis", "linear_map", "clamp", "sine_wave", "integrator_balance", "expr", "table_1d", "pid"]);
 const nodeKinds = new Set(["group", "box", "cylinder", "capsule", "plate", "torus", "tube", "coil",
-  "mesh_grid", "fluid_volume", "revolve_profile", "extrude_profile", "imported_mesh"]);
+  "mesh_grid", "fluid_volume", "revolve_profile", "extrude_profile", "imported_mesh", "shared_mesh"]);
 const isFin = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isVec2 = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every(isFin);
 const isVec3 = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every(isFin);
@@ -111,6 +112,10 @@ export function validateSceneIr(raw: unknown): { ok: true; scene: SceneIr } | { 
       if (typeof o.material_id === "string" && !matIds.has(o.material_id)) push(`nodes[${i}].material_id`, `Unknown material '${o.material_id}'.`);
       if (o.kind === "revolve_profile" && o.geom && typeof o.geom === "object") { const pr = (o.geom as Record<string, unknown>).profile; if (!Array.isArray(pr) || pr.length < 2 || !pr.every(isVec2)) push(`nodes[${i}].geom.profile`, "Need >= 2 [r,y] points."); }
       if (o.kind === "extrude_profile" && o.geom && typeof o.geom === "object") { const sh = (o.geom as Record<string, unknown>).shape; if (!Array.isArray(sh) || sh.length < 3 || !sh.every(isVec2)) push(`nodes[${i}].geom.shape`, "Need >= 3 [x,y] points."); }
+      if (o.kind === "shared_mesh") {
+        try { validateMesh(o.geom); }
+        catch (error) { push(`nodes[${i}].geom`, String(error)); }
+      }
       if (o.kind === "imported_mesh" && (typeof o.asset_id !== "string" || !assetIds.has(o.asset_id))) push(`nodes[${i}].asset_id`, "Unknown asset_id.");
     });
     for (const id of nodeIds) {

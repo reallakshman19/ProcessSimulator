@@ -1,3 +1,4 @@
+import { buildPart } from "../contracts/shared/mesh.mjs";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -50,6 +51,15 @@ export function NodeMesh({ dense, node, materials, params, simTimeS, frameRef, t
     if (node.kind === "imported_mesh" || node.kind === "group") return null;
     const num = (k: string, d: number) => (typeof geomCfg[k] === "number" && Number.isFinite(geomCfg[k] as number) ? (geomCfg[k] as number) : d);
     switch (node.kind) {
+      case "shared_mesh": {
+        // The IR node owns translation. The shared kernel bakes only the linear transform.
+        const part = buildPart(geomCfg);
+        const mesh = new THREE.BufferGeometry();
+        mesh.setAttribute("position", new THREE.BufferAttribute(part.positions, 3));
+        mesh.setAttribute("normal", new THREE.BufferAttribute(part.normals, 3));
+        mesh.setIndex(new THREE.BufferAttribute(part.indices, 1));
+        return mesh;
+      }
       case "cylinder": {
         const rT = num("radius_top", num("radius", 0.3)), rB = num("radius_bottom", num("radius", 0.3)), h = num("height", 1), cyl = new THREE.CylinderGeometry(rT, rB, h, 28, 1, false);
         const ecc = geomCfg.eccentric_offset as [number, number] | undefined;

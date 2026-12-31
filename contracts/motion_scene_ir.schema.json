@@ -532,6 +532,7 @@
               "fluid_volume",
               "revolve_profile",
               "extrude_profile",
+              "shared_mesh",
               "imported_mesh"
             ]
           },
