@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Water fixture v1, 8 seconds, SI, demonstration coefficients",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "mode": {
+      "const": "water-hydraulics-v1"
+    },
+    "geometry_sha256": {
+      "const": "ec3bc9a894578345abd714c858f0b06abad91ce0502e184f604d7186bd5ea7e2"
+    },
+    "scenario": {
+      "enum": [
+        "steady",
+        "normal",
+        "pump_trip",
+        "valve_closure",
+        "draw_off"
+      ]
+    },
+    "initial_level_m": {
+      "description": "Use null for steady. Otherwise enter metres above the tank bottom."
+    },
+    "shutoff_head_m": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 10
+    },
+    "pump_s2_m5": {
+      "type": "number",
+      "minimum": 100,
+      "maximum": 10000
+    },
+    "pipe_s2_m5": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "valve_s2_m5": {
+      "type": "number",
+      "minimum": 100,
+      "maximum": 10000
+    },
+    "demand_m3_s": {
+      "type": "number",
+      "minimum": 0.001,
+      "maximum": 0.06
+    }
+  },
+  "required": [
+    "mode",
+    "geometry_sha256",
+    "scenario",
+    "initial_level_m",
+    "shutoff_head_m",
+    "pump_s2_m5",
+    "pipe_s2_m5",
+    "valve_s2_m5",
+    "demand_m3_s"
+  ],
+  "if": {
+    "properties": {
+      "scenario": {
+        "const": "steady"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "initial_level_m": {
+        "type": "null"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "initial_level_m": {
+        "type": "number",
+        "minimum": 0.54,
+        "maximum": 2
+      }
+    }
+  }
+}

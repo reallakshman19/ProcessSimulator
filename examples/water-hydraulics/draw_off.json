@@ -1,0 +1,11 @@
+{
+  "mode": "water-hydraulics-v1",
+  "geometry_sha256": "ec3bc9a894578345abd714c858f0b06abad91ce0502e184f604d7186bd5ea7e2",
+  "scenario": "draw_off",
+  "initial_level_m": 1,
+  "shutoff_head_m": 4,
+  "pump_s2_m5": 1000,
+  "pipe_s2_m5": 500,
+  "valve_s2_m5": 1500,
+  "demand_m3_s": 0.03
+}

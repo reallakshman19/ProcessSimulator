@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 
 export function validators() {
   const ajv=new Ajv2020({strict:true,code:{source:true,esm:true}});
-  const files={validatePackIntent:"pack_assembly_intent",validateMotionIntent:"paired_motion_intent"};
+  const files={validatePackIntent:"pack_assembly_intent",validateMotionIntent:"paired_motion_intent",validateWater:"water_hydraulics"};
   for (const id of Object.values(files)) {
     const url=new URL("../contracts/"+id+".schema.json",import.meta.url);
     ajv.addSchema(JSON.parse(readFileSync(url,"utf8")),id);
