@@ -25,7 +25,7 @@ export function motionSummary(companion:string,assembly:Awaited<ReturnType<typeo
   return {
     geometry_sha256: header.sha256, units,
     movable: assembly.parts.filter(p => p.motion).map(p => ({
-      part: p.id, kind: p.motion!.kind, axis: p.motion!.axis, stroke_m: p.motion!.stroke
+      part: p.id, kind: p.motion!.kind, axis: p.motion!.axis, ...(p.motion!.kind==="prismatic" ? {stroke_m:p.motion!.stroke} : {sweep_deg:p.motion!.sweep_deg,pivot_m:p.motion!.pivot})
     }))
   };
 }

@@ -5,7 +5,7 @@ import { escapeXmlAttr, readUxmlDocument } from "./uxmlDocument.mjs";
 
 export const pairLimit = 64 * 1024 * 1024;
 const units = { length:"m", time:"s", upAxis:"Y_UP" };
-type Motion = { kind:"prismatic"; axis:Vec3; stroke:number };
+type Motion = { kind:"prismatic"; axis:Vec3; stroke:number } | {kind:"revolute"; axis:Vec3; pivot:Vec3; sweep_deg:number};
 type Part = { id:string; component:string; matrix:number[]; mesh:number; ports:Vec3[]; motion:Motion|null };
 type Assembly = { version:string; parts:Part[]; meshes:Omit<Mesh,"matrix">[] };
 type Binding = { part:string; samples:[number,number][] };
@@ -67,8 +67,14 @@ export async function loadPair(first:string,second:string) {
     check(Array.isArray(p.ports) && p.ports.every(vector),"Geometry ports invalid on "+p.id);
     if (p.motion!==null) {
       const m=p.motion;
-      check(m?.kind==="prismatic" && vector(m.axis) && Math.abs(Math.hypot(...m.axis)-1)<1e-6 &&
-        Number.isFinite(m.stroke) && m.stroke>0 && m.stroke<=1000,"Geometry motion invalid on "+p.id);
+      const axisOk=vector(m?.axis) && Math.abs(Math.hypot(...m.axis)-1)<1e-6;
+      // Scene joints use Euler rotation. Only principal axes represent a pure hinge.
+      const valid=axisOk && (m.kind==="prismatic"
+        ? Number.isFinite(m.stroke) && m.stroke>0 && m.stroke<=1000
+        : m.kind==="revolute" && m.axis.filter(v=>v!==0).length===1 &&
+          vector(m.pivot) && m.pivot.every(v=>Math.abs(v)<=1e9) &&
+          Number.isFinite(m.sweep_deg) && m.sweep_deg>0 && m.sweep_deg<=36000);
+      check(valid,"Geometry motion invalid on "+p.id);
     }
     const mesh=assembly.meshes[p.mesh];
     check(Number.isInteger(p.mesh) && Array.isArray(mesh?.positions) && Array.isArray(mesh.indices),
@@ -81,7 +87,8 @@ export async function loadPair(first:string,second:string) {
       const k=j%3, v=x+position[k];
       lo[k]=Math.min(lo[k],v); hi[k]=Math.max(hi[k],v);
     });
-    return {id:"part_"+i,name:p.component,kind:"shared_mesh",tags:[p.id],geom,position,
+    const pivot=p.motion?.kind==="revolute" ? p.motion.pivot.map((v,k)=>v-position[k]) as Vec3 : undefined;
+    return {...(pivot?{pivot}:{}),id:"part_"+i,name:p.component,kind:"shared_mesh",tags:[p.id],geom,position,
       rotation_deg:[0,0,0],scale:[1,1,1],visible:true};
   });
   const target=hi.map((v,k)=>(v+lo[k])/2) as Vec3;
@@ -105,8 +112,12 @@ export async function loadPair(first:string,second:string) {
     check(motion,"Simulation cannot move fixed part "+binding.part);
     const id="travel_"+slot;
     scene.params.push({id,label:binding.part,unit:"fraction",value:0,min:0,max:1,provenance:"user_authored",control:"readonly"});
-    scene.joints!.push({id:"joint_"+slot,kind:"prismatic",target_node_id:nodes[slot].id,
-      axis:motion.axis,travel_param:id,multiplier:motion.stroke});
+    const joint={id:"joint_"+slot,target_node_id:nodes[slot].id,axis:motion.axis};
+    if (motion.kind==="revolute") {
+      scene.joints!.push({...joint,kind:"revolute",angle_param:id,multiplier:motion.sweep_deg});
+    } else {
+      scene.joints!.push({...joint,kind:"prismatic",travel_param:id,multiplier:motion.stroke});
+    }
     check(Array.isArray(binding.samples) && binding.samples.length>=2,"Simulation samples missing");
     let previous=-1;
     const keyframes=binding.samples.map((pair,i)=>{
