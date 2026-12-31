@@ -1,3 +1,4 @@
+import { PairedImport } from "./PairedImport";
 import { useEffect, useState } from "react";
 import type { LengthUnit, NodeSpec, Vec3 } from "../contracts/ir";
 import {
@@ -91,6 +92,7 @@ export function ImportPanel() {
   };
   return (
     <div className="space-y-3 text-xs">
+      <PairedImport />
       <div
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) void runImport(f, unitOverride); }}

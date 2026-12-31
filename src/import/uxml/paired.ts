@@ -1,0 +1,124 @@
+import type { SceneIr, Vec3 } from "../../contracts/ir";
+import { buildPart, geometryVersion, type Mesh } from "../../contracts/shared/mesh.mjs";
+import { validateSceneIr } from "../../contracts/validate";
+import { escapeXmlAttr, readUxmlDocument } from "./uxmlDocument.mjs";
+
+export const pairLimit = 64 * 1024 * 1024;
+const units = { length:"m", time:"s", upAxis:"Y_UP" };
+type Motion = { kind:"prismatic"; axis:Vec3; stroke:number };
+type Part = { id:string; component:string; matrix:number[]; mesh:number; ports:Vec3[]; motion:Motion|null };
+type Assembly = { version:string; parts:Part[]; meshes:Omit<Mesh,"matrix">[] };
+type Binding = { part:string; samples:[number,number][] };
+export type Simulation = { mode:"illustrative"; duration:number; bindings:Binding[] };
+
+function check(ok:unknown, message:string): asserts ok {
+  if (!ok) throw Error(message);
+}
+function vector(v:unknown): v is Vec3 {
+  return Array.isArray(v) && v.length===3 && v.every(Number.isFinite);
+}
+function parse(xml:string) {
+  check(new TextEncoder().encode(xml).length<=pairLimit,"UXML exceeds 64 MiB");
+  const doc=readUxmlDocument(xml,true);
+  for (const [key,value] of Object.entries(units))
+    check(doc.units[key]===value,doc.profile+" Units."+key+" must be "+value);
+  for (const value of [doc.header.project, doc.header.revision])
+    check(typeof value==="string" && value.trim(),doc.profile+" Header.project and revision required");
+  return doc;
+}
+async function reference(xml:string) {
+  const bytes=new TextEncoder().encode(xml.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n"));
+  const hash=await crypto.subtle.digest("SHA-256",bytes);
+  return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,"0")).join("");
+}
+
+export async function writeSimulation(geometry:string, data:Simulation) {
+  const doc=parse(geometry);
+  check(doc.profile==="UXML-GEOMETRY","Expected Geometry.uxml");
+  const header={project:doc.header.project,revision:doc.header.revision,sha256:await reference(geometry)};
+  const attr=(v:unknown)=>escapeXmlAttr(JSON.stringify(v));
+  return ['<UXML schemaVersion="uxml-simulation-v1" profile="UXML-SIMULATION">',
+    '<Header data="'+attr(header)+'"/>','<Units data="'+attr(units)+'"/>',
+    '<Adapter data="'+attr(data)+'"/>','</UXML>'].join("\n");
+}
+
+export async function loadPair(first:string,second:string) {
+  const a=parse(first), b=parse(second);
+  check(a.profile!==b.profile,"Select one Geometry and one Simulation UXML");
+  const [g,s,source]=a.profile==="UXML-GEOMETRY"?[a,b,first] as const:[b,a,second] as const;
+  for (const field of ["project","revision"])
+    check(g.header[field]===s.header[field],"Simulation Header."+field+" mismatch");
+  check(s.header.sha256===await reference(source),"Simulation Header.sha256 geometry mismatch");
+  const assembly=g.adapter as unknown as Assembly;
+  const data=s.adapter as unknown as Simulation;
+  check(assembly.version===geometryVersion,"Geometry Adapter.version mismatch");
+  check(Array.isArray(assembly.parts) && assembly.parts.length && assembly.parts.length<=10000 &&
+    Array.isArray(assembly.meshes),"Geometry parts or meshes invalid");
+  check(data.mode==="illustrative" && Object.keys(data).every(k=>["mode","duration","bindings"].includes(k)),
+    "Unsupported Simulation mode or fields");
+  check(Number.isFinite(data.duration) && data.duration>0 && Array.isArray(data.bindings),"Invalid Simulation duration or bindings");
+  const lo=[Infinity,Infinity,Infinity], hi=lo.map(x=>-x);
+  const ids=new Map<string,number>();
+  let remaining=9000000;
+  const nodes=assembly.parts.map((p,i):SceneIr["nodes"][number]=>{
+    check(typeof p?.id==="string" && p.id && typeof p.component==="string" && p.component &&
+      !ids.has(p.id),"Geometry missing or duplicate part ID at "+i);
+    ids.set(p.id,i);
+    check(Array.isArray(p.ports) && p.ports.every(vector),"Geometry ports invalid on "+p.id);
+    if (p.motion!==null) {
+      const m=p.motion;
+      check(m?.kind==="prismatic" && vector(m.axis) && Math.abs(Math.hypot(...m.axis)-1)<1e-6 &&
+        Number.isFinite(m.stroke) && m.stroke>0 && m.stroke<=1000,"Geometry motion invalid on "+p.id);
+    }
+    const mesh=assembly.meshes[p.mesh];
+    check(Number.isInteger(p.mesh) && Array.isArray(mesh?.positions) && Array.isArray(mesh.indices),
+      "Geometry missing mesh on "+p.id);
+    remaining-=mesh.positions.length+mesh.indices.length;
+    check(remaining>=0,"Geometry exceeds expanded mesh budget");
+    const geom={positions:mesh.positions,indices:mesh.indices,matrix:p.matrix};
+    const {position,positions}=buildPart(geom);
+    positions.forEach((x,j)=>{
+      const k=j%3, v=x+position[k];
+      lo[k]=Math.min(lo[k],v); hi[k]=Math.max(hi[k],v);
+    });
+    return {id:"part_"+i,name:p.component,kind:"shared_mesh",tags:[p.id],geom,position,
+      rotation_deg:[0,0,0],scale:[1,1,1],visible:true};
+  });
+  const target=hi.map((v,k)=>(v+lo[k])/2) as Vec3;
+  const radius=Math.max(.1,Math.hypot(...hi.map((v,k)=>v-lo[k])));
+  const scene:SceneIr={
+    schema_version:"motion-scene-ir-v1",scene_id:"paired_assembly",title:String(g.header.project),
+    units:{length:"m",time:"s"},provenance:"DEMO_ILLUSTRATIVE_ONLY",
+    scope_notice:"Illustrative playback of authored mesh motion. No hydraulic calculations.",
+    solver:{fixed_dt_s:.016,max_substeps:4,particle_capacity:32,rng_seed:1,duration_s:data.duration,loop:true},
+    camera:{target,position:[target[0]+radius,target[1]+radius*.6,target[2]+radius],fov_deg:45,projection:"perspective"},
+    cutaway:{enabled:false,axis:"z",offset:0,invert:false},
+    nodes,materials:[],params:[],rules:[],joints:[],timeline:{tracks:[]},
+    emitters:[],colliders:[],annotations:[],audio_cues:[]
+  };
+  const bound=new Set<string>();
+  for (const binding of data.bindings) {
+    const slot=ids.get(binding?.part);
+    check(slot!==undefined && !bound.has(binding.part),"Simulation missing or duplicate target "+binding?.part);
+    bound.add(binding.part);
+    const motion=assembly.parts[slot].motion;
+    check(motion,"Simulation cannot move fixed part "+binding.part);
+    const id="travel_"+slot;
+    scene.params.push({id,label:binding.part,unit:"fraction",value:0,min:0,max:1,provenance:"user_authored",control:"readonly"});
+    scene.joints!.push({id:"joint_"+slot,kind:"prismatic",target_node_id:nodes[slot].id,
+      axis:motion.axis,travel_param:id,multiplier:motion.stroke});
+    check(Array.isArray(binding.samples) && binding.samples.length>=2,"Simulation samples missing");
+    let previous=-1;
+    const keyframes=binding.samples.map((pair,i)=>{
+      check(Array.isArray(pair) && pair.length===2 && pair.every(Number.isFinite),"Invalid Simulation sample "+i);
+      const [t,v]=pair;
+      check((i===0?t===0:t>previous) && t<=data.duration && v>=0 && v<=1,"Simulation time or travel outside range");
+      previous=t;
+      return {t,v,ease:"linear" as const};
+    });
+    scene.timeline.tracks.push({id:"track_"+slot,target:"param."+id,value_type:"scalar",keyframes});
+  }
+  const result=validateSceneIr(scene);
+  if (!result.ok) throw Error(result.issues.map(x=>x.path+" "+x.message).join(", "));
+  return {scene:result.scene,simulation:data,assembly};
+}

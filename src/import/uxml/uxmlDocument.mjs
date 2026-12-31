@@ -103,7 +103,7 @@ function jsonRecord(attrs, tag) {
 
 // Recognize only the UXML grammar: one document, singleton or array sections,
 // and data-bearing Items. Consume every character. No DTD, text or CDATA.
-export function readUxmlDocument(input) {
+export function readUxmlDocument(input, paired = false) {
   const xml = input.replace(/^\uFEFF/, "");
   if (invalidXmlChar.test(xml)) throw Error("Invalid XML character.");
   let pos = 0;
@@ -157,7 +157,11 @@ export function readUxmlDocument(input) {
     profile: root.attrs.profile ?? "UXML-TOPOLOGY-FULL",
     header: {}, units: {}, adapter: {},
   };
-  if (!["uxml-topology-v1", "uxml-scene-v2"].includes(graph.schemaVersion)) fail("Unsupported UXML schema");
+  if (paired) {
+    const expected = graph.schemaVersion === "uxml-geometry-v1" ? "UXML-GEOMETRY"
+      : graph.schemaVersion === "uxml-simulation-v1" ? "UXML-SIMULATION" : null;
+    if (!expected || graph.profile !== expected) fail("Unsupported paired UXML schema or profile");
+  } else if (!["uxml-topology-v1", "uxml-scene-v2"].includes(graph.schemaVersion)) fail("Unsupported UXML schema");
   for (const [key] of TOPOLOGY_SECTION_MAP) graph[key] = [];
   const seen = new Set();
   skip();
@@ -165,6 +169,7 @@ export function readUxmlDocument(input) {
     const section = open();
     const { tag, attrs } = section;
     if (seen.has(tag)) fail("Duplicate section " + tag);
+    if (paired && (!["Header","Adapter","Units"].includes(tag) || !attrs.data)) fail("Invalid paired section " + tag);
     seen.add(tag);
     if (singletons.has(tag)) {
       graph[singletons.get(tag)] = jsonRecord(attrs, tag);
@@ -189,7 +194,8 @@ export function readUxmlDocument(input) {
   close(root);
   skip();
   if (pos !== xml.length || !seen.size) fail("Expected one nonempty UXML document");
-  if (!graph.units.upAxis) graph.units.upAxis = detectUxmlUpAxis(graph);
+  if (paired && seen.size !== 3) fail("Expected Header, Units and Adapter");
+  if (!paired && !graph.units.upAxis) graph.units.upAxis = detectUxmlUpAxis(graph);
   return graph;
 }
 
