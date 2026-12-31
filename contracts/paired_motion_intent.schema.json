@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Illustrative paired motion intent v1",
+  "description": "One proposal bound to an exact geometry revision. The host supplies the digest and movable IDs. No executable operations, geometry edits, or engineering claims.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "geometry_sha256", "mode", "duration_s", "bindings"],
+  "properties": {
+    "schema_version": { "const": "paired-motion-intent-v1" },
+    "geometry_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "mode": { "const": "illustrative" },
+    "duration_s": { "type": "number", "minimum": 0.016, "maximum": 3600 },
+    "bindings": {
+      "type": "array", "minItems": 1, "maxItems": 256,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["part", "samples"],
+        "properties": {
+          "part": { "type": "string", "minLength": 1, "maxLength": 512, "description": "Copy the exact opaque part ID from the current movable list. Use it once." },
+          "samples": {
+            "type": "array", "minItems": 2, "maxItems": 1024,
+            "description": "Pairs of seconds and fraction of declared stroke. Start at t=0, increase time strictly through at most duration_s.",
+            "items": {
+              "type": "array", "minItems": 2, "maxItems": 2,
+              "prefixItems": [
+                { "type": "number", "minimum": 0, "maximum": 3600 },
+                { "type": "number", "minimum": 0, "maximum": 1 }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
