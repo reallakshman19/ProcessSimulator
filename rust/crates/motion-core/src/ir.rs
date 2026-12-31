@@ -644,15 +644,29 @@ pub fn validate_scene(ir: &SceneIr) -> Result<(), Vec<ValidationError>> {
             }
         }
         if let Some(geom) = &n.geom {
-            for key in ["width", "height", "depth", "radius", "length", "max_height", "tube"] {
+            for key in [
+                "width",
+                "height",
+                "depth",
+                "radius",
+                "length",
+                "max_height",
+                "tube",
+            ] {
                 if let Some(v) = geom.get(key) {
                     if !v.as_f64().is_some_and(|x| x.is_finite() && x > 0.0) {
-                        push(&mut errs, &format!("nodes[{i}].geom.{key}"), "Invalid dimension");
+                        push(
+                            &mut errs,
+                            &format!("nodes[{i}].geom.{key}"),
+                            "Invalid dimension",
+                        );
                     }
                 }
             }
             if let Some(size) = geom.get("size") {
-                if !size.as_array().is_some_and(|v| v.len() == 3 && v.iter().all(|d| d.as_f64().is_some_and(|x| x > 0.0))) {
+                if !size.as_array().is_some_and(|v| {
+                    v.len() == 3 && v.iter().all(|d| d.as_f64().is_some_and(|x| x > 0.0))
+                }) {
                     push(&mut errs, &format!("nodes[{i}].geom.size"), "Invalid size");
                 }
             }
@@ -675,13 +689,27 @@ pub fn validate_scene(ir: &SceneIr) -> Result<(), Vec<ValidationError>> {
     }
 
     for (i, r) in ir.rules.iter().enumerate() {
-        if !matches!(r.kind.as_str(), "expr" | "table_1d" | "pid" | "linear_map" | "clamp" |
-            "threshold_hysteresis" | "sine_wave" | "integrator_balance") {
+        if !matches!(
+            r.kind.as_str(),
+            "expr"
+                | "table_1d"
+                | "pid"
+                | "linear_map"
+                | "clamp"
+                | "threshold_hysteresis"
+                | "sine_wave"
+                | "integrator_balance"
+        ) {
             push(&mut errs, &format!("rules[{i}].kind"), "Unknown rule kind");
         }
         if matches!(r.kind.as_str(), "pid" | "clamp") {
-            let bounds = ir.params.iter().find(|p| p.id == r.output_param)
-                .filter(|_| r.kind == "pid").map(|p| (p.min, p.max)).unwrap_or((0.0,1.0));
+            let bounds = ir
+                .params
+                .iter()
+                .find(|p| p.id == r.output_param)
+                .filter(|_| r.kind == "pid")
+                .map(|p| (p.min, p.max))
+                .unwrap_or((0.0, 1.0));
             if r.out_min.unwrap_or(bounds.0) > r.out_max.unwrap_or(bounds.1) {
                 push(&mut errs, &format!("rules[{i}]"), "Reversed output bounds");
             }
@@ -803,8 +831,15 @@ pub fn validate_scene(ir: &SceneIr) -> Result<(), Vec<ValidationError>> {
                     "Missing or duplicate compartment id",
                 );
             }
-            if !c.initial_inventory.is_finite() || c.initial_inventory < 0.0 || c.initial_inventory > c.capacity {
-                push(&mut errs, &format!("sim_network.compartments[{i}].initial_inventory"), "Inventory outside capacity");
+            if !c.initial_inventory.is_finite()
+                || c.initial_inventory < 0.0
+                || c.initial_inventory > c.capacity
+            {
+                push(
+                    &mut errs,
+                    &format!("sim_network.compartments[{i}].initial_inventory"),
+                    "Inventory outside capacity",
+                );
             }
             if !c.capacity.is_finite() || c.capacity <= 0.0 {
                 push(

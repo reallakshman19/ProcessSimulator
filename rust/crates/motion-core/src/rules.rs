@@ -70,7 +70,9 @@ pub fn step_rules(
 ) {
     for (rule, rt) in rules.iter().zip(runtimes.iter_mut()) {
         // Manual mode freezes the controller, including its integral term.
-        if overrides.contains_key(&rule.output_param) { continue; }
+        if overrides.contains_key(&rule.output_param) {
+            continue;
+        }
         match rule.kind.as_str() {
             "threshold_hysteresis" => {
                 let x = rule

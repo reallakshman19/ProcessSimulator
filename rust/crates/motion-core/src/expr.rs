@@ -22,7 +22,9 @@ enum Tok {
     Ne,
 }
 fn tokenize(src: &str) -> Result<Vec<Tok>, String> {
-    if src.len() > 4096 { return Err("Expression length limit".into()); }
+    if src.len() > 4096 {
+        return Err("Expression length limit".into());
+    }
     let bytes = src.as_bytes();
     let mut out = Vec::new();
     let mut i = 0usize;
@@ -143,7 +145,9 @@ fn tokenize(src: &str) -> Result<Vec<Tok>, String> {
             _ => return Err(format!("Unexpected '{c}'")),
         }
     }
-    if out.len() > 128 { return Err("Expression token limit".into()); }
+    if out.len() > 128 {
+        return Err("Expression token limit".into());
+    }
     let mut depth = 0i32;
     for token in &out {
         match token {
@@ -151,7 +155,9 @@ fn tokenize(src: &str) -> Result<Vec<Tok>, String> {
             Tok::RParen => depth -= 1,
             _ => {}
         }
-        if depth > 24 { return Err("Expression depth limit".into()); }
+        if depth > 24 {
+            return Err("Expression depth limit".into());
+        }
     }
     Ok(out)
 }

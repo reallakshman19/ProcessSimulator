@@ -958,7 +958,10 @@ mod tests {
 
     #[test]
     fn manual_pid_and_parser_limits() {
-        let mut engine = MotionEngine::from_json(include_str!("../../../../examples/demo_process_network_pid.scene.json")).unwrap();
+        let mut engine = MotionEngine::from_json(include_str!(
+            "../../../../examples/demo_process_network_pid.scene.json"
+        ))
+        .unwrap();
         engine.set_param_override("lic_valve_op", 0.0);
         for _ in 0..100 {
             assert_eq!(engine.step(0.016).params["lic_valve_op"], 0.0);

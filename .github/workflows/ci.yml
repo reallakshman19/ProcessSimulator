@@ -12,7 +12,7 @@ jobs:
       - run: cargo fmt --manifest-path rust/Cargo.toml --all -- --check
       - run: cargo test --manifest-path rust/Cargo.toml --workspace
       - run: cargo build --manifest-path rust/Cargo.toml -p motion-wasm --target wasm32-unknown-unknown --release
-      - run: cargo install wasm-bindgen-cli --version 0.2.100 --locked
+      - run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
       - run: mkdir -p src/wasm/pkg && wasm-bindgen --target web --no-typescript --out-dir src/wasm/pkg rust/target/wasm32-unknown-unknown/release/motion_wasm.wasm
       - uses: actions/upload-artifact@v4
         with: { name: motion-wasm-pkg, path: src/wasm/pkg }

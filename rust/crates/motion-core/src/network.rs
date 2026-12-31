@@ -409,7 +409,8 @@ mod tests {
                 {"id":"ab","from_compartment":"a","to_compartment":"b","conductance":1000},
                 {"id":"ca","from_compartment":"c","to_compartment":"a","conductance":1000}
             ]
-        })).unwrap();
+        }))
+        .unwrap();
         let mut net = NetworkRuntime::new(Some(spec));
         net.step(&mut HashMap::new(), &HashMap::new(), 0.016);
         for (actual, expected) in net.inventory.iter().zip([0.0, 0.5, 0.5]) {

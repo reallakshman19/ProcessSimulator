@@ -1,4 +1,4 @@
-# Cutaway Motion Studio v0.14 — Generalized 5-Layer Simulation Platform
+# Cutaway Motion Studio v0.22.0 — Generalized 5-Layer Simulation Platform
 
 A scalable, zero-backend 3D simulation, cutaway, and interactive STEM platform built to expand seamlessly across **Process Simulation**, **Architecture / Building Simulation**, **Mechanical Kinematics**, and **Kids' STEM Science Projects**.
 
@@ -22,10 +22,12 @@ A scalable, zero-backend 3D simulation, cutaway, and interactive STEM platform b
 ## Quick Start
 
 ```bash
-npm install
+npm ci
+cargo test --manifest-path rust/Cargo.toml --workspace
+cargo install wasm-bindgen-cli --version 0.2.131 --locked
+npm run build:wasm
 npm run typecheck
 npm test
-cargo test --manifest-path rust/Cargo.toml
 npm run dev
 ```
 

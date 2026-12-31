@@ -139,7 +139,11 @@ impl ParticleSystem {
             let requested = self.emit_accum[i].max(0.0);
             let count = (requested.floor() as usize).min(budget);
             budget -= count;
-            self.emit_accum[i] = if requested.is_finite() { requested.fract() } else { 0.0 };
+            self.emit_accum[i] = if requested.is_finite() {
+                requested.fract()
+            } else {
+                0.0
+            };
             for _ in 0..count {
                 self.spawn_one(em, speed_scale);
             }
