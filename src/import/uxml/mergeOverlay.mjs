@@ -1,10 +1,11 @@
 // Both the command line and Studio use the same merge policy. A list is a
 // set of edits, never a request to delete records absent from the overlay.
 const sections = [
-  ["params", "params"], ["rules", "rules"], ["joints", "joints"],
+  ["materials", "materials"], ["sceneNodes", "extra_nodes"], ["params", "params"], ["rules", "rules"], ["joints", "joints"],
   ["simCompartments", "sim_compartments"], ["simLinks", "sim_links"],
   ["componentBindings", "component_bindings"], ["scenarios", "scenarios"],
-  ["annotations", "annotations"], ["storyboard", "storyboard"],
+  ["emitters", "emitters"], ["colliders", "colliders"], ["annotations", "annotations"],
+  ["audioCues", "audio_cues"], ["storyboard", "storyboard"], ["timelineTracks", "timeline_tracks"],
 ];
 
 function record(value, path) {
@@ -33,7 +34,7 @@ function upsert(name, base = [], edits = []) {
       seen.add(key);
       const previous = result.get(key);
       const next = { ...previous, ...row };
-      if (binding) next.bindings = { ...previous?.bindings, ...record(row.bindings, name) };
+      if (binding) next.bindings = { ...previous?.bindings, ...(row.bindings === undefined ? {} : record(row.bindings, name)) };
       for (const field of ["param_overrides", "scalars", "scalar_sources", "scalar_params", "scalar_source_params"]) {
         if (Object.hasOwn(row, field)) next[field] = { ...previous?.[field], ...record(row[field], field) };
       }
@@ -61,7 +62,7 @@ function validateReferences(graph) {
   }
   for (const binding of graph.componentBindings) {
     requireRef(targets.get(binding.targetKind), binding.targetKind, binding.targetId);
-    const values = binding.bindings;
+    const values = binding.bindings ?? {};
     if ("compartment_id" in values) requireRef(compartments, "compartment_id", values.compartment_id);
     if ("link_id" in values) requireRef(links, "link_id", values.link_id);
   }
@@ -73,10 +74,10 @@ function validateReferences(graph) {
     if (rule.kind === "expr" && typeof rule.expression !== "string") throw Error("Expected a rule expression.");
   }
   for (const group of [graph.simLinks, graph.simCompartments, graph.rules, graph.joints,
-    graph.annotations, graph.componentBindings.map(row => row.bindings)]) {
-    for (const row of group) {
+    graph.annotations, graph.emitters, graph.audioCues, graph.componentBindings.map(row => row.bindings ?? {})]) {
+    for (const row of group ?? []) {
       for (const [field, value] of Object.entries(row)) {
-        if (field.endsWith("_param") || field === "param_id") requireRef(params, field, value);
+        if ((field.endsWith("_param") || field === "param_id") && value !== undefined) requireRef(params, field, value);
         if (field === "scalar_params" || field === "scalar_source_params") {
           for (const param of Object.values(value)) requireRef(params, field, param);
         }
@@ -113,7 +114,9 @@ export function mergeOverlay(base, overlay) {
   if (overlay.description) header.description = overlay.description;
   if (overlay.scope_notice) header.scopeNotice = overlay.scope_notice;
   header.enrichedBy = "uxml-sim-overlay-v1";
+  if (overlay.preserve_origin !== undefined) header.preserveOrigin = Boolean(overlay.preserve_origin);
   graph.solver ??= { fixed_dt_s: 0.016, max_substeps: 4, particle_capacity: 0, rng_seed: 2201, duration_s: 20, loop: true };
+  if (overlay.solver && typeof overlay.solver === "object") graph.solver = { ...graph.solver, ...record(overlay.solver, "solver") };
   if (overlay.duration_s !== undefined) graph.solver.duration_s = overlay.duration_s;
   const defaults = {
     camera: { position: [6.5, 4.2, 10.5], target: [0, 0.8, 0], fov_deg: 38, projection: "perspective" },

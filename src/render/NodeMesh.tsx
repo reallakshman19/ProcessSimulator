@@ -66,14 +66,15 @@ export function NodeMesh({ dense, node, materials, params, simTimeS, frameRef, t
         if (Array.isArray(ecc) && (Math.abs(ecc[0]) > 1e-5 || Math.abs(ecc[1]) > 1e-5)) { const pa = cyl.getAttribute("position") as THREE.BufferAttribute, hh = Math.max(h * 0.5, 1e-5); for (let i = 0; i < pa.count; i++) { const f = (pa.getY(i) + hh) / (2 * hh); pa.setX(i, pa.getX(i) + ecc[0] * f); pa.setZ(i, pa.getZ(i) + ecc[1] * f); } pa.needsUpdate = true; cyl.computeVertexNormals(); }
         return cyl;
       }
-      case "revolve_profile": { const prof = Array.isArray(geomCfg.profile) ? (geomCfg.profile as [number, number][]) : [[0.2, -1], [0.8, 0], [0.8, 1]]; const lathe = new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(Math.max(0.001, p[0]), p[1])), Math.max(12, Math.min(96, Math.round(num("segments", 36)))), 0, (Math.max(10, Math.min(360, num("phi_length_deg", 360))) * Math.PI) / 180); lathe.computeVertexNormals(); return lathe; }
+      case "revolve_profile": { const prof = Array.isArray(geomCfg.profile) ? (geomCfg.profile as [number, number][]) : [[0.2, -1], [0.8, 0], [0.8, 1]]; const lathe = new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(Math.max(0.001, p[0]), p[1])), Math.max(12, Math.min(96, Math.round(num("segments", 36)))), (num("phi_start_deg", 0) * Math.PI) / 180, (Math.max(5, Math.min(360, num("phi_length_deg", 360))) * Math.PI) / 180); lathe.computeVertexNormals(); return lathe; }
       case "extrude_profile": { const raw = Array.isArray(geomCfg.shape) ? (geomCfg.shape as [number, number][]) : [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]], sh = new THREE.Shape(); raw.forEach((p, i) => { if (i === 0) sh.moveTo(p[0], p[1]); else sh.lineTo(p[0], p[1]); }); sh.closePath(); if (Array.isArray(geomCfg.holes)) for (const hp of geomCfg.holes as [number, number][][]) { if (hp.length < 3) continue; const h = new THREE.Path(); hp.forEach((p, i) => { if (i === 0) h.moveTo(p[0], p[1]); else h.lineTo(p[0], p[1]); }); h.closePath(); sh.holes.push(h); } const bevel = Math.max(0, num("bevel", 0)); return new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.005, num("depth", 0.1)), bevelEnabled: bevel > 1e-4, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2 }); }
       case "capsule": return new THREE.CapsuleGeometry(num("radius", 1.2), num("length", 3.5), compact ? 4 : 16, compact ? 12 : 36);
       case "plate": return new THREE.BoxGeometry(num("width", 0.15), num("height", 1.5), num("depth", 1.5));
       case "torus": return new THREE.TorusGeometry(num("radius", 0.8), num("tube", 0.15), 16, 40);
       case "tube": { const c = pipeCfg ?? extractPipeSplineConfig(node.geom); return new THREE.TubeGeometry(buildPipeCurve(c), c.tubularSegments, c.radius, 18, c.closed); }
-      case "coil": return new THREE.TubeGeometry(new HelixCurve(num("radius", 0.2), num("height", 0.7), num("turns", 5)), 64, 0.04, 10, false);
-      case "mesh_grid": case "box": return new THREE.BoxGeometry(num("width", 1), num("height", 1), num("depth", 1));
+      case "coil": return new THREE.TubeGeometry(new HelixCurve(num("radius", 0.2), num("height", 0.7), num("turns", 5)), 72, Math.max(0.008, num("wire_radius", 0.04)), 10, false);
+      case "mesh_grid": return new THREE.BoxGeometry(num("width", 1), num("height", 1), num("depth", 1), 6, 8, 8);
+      case "box": return new THREE.BoxGeometry(num("width", 1), num("height", 1), num("depth", 1));
       case "fluid_volume": return isCylinderFluid ? new THREE.BoxGeometry(fluidLength, 1, 1, 48, 10, 14) : new THREE.BoxGeometry(num("width", 2), num("max_height", 2), num("depth", 1.5), 16, 2, 4);
       default: return new THREE.BoxGeometry(1, 1, 1);
     }

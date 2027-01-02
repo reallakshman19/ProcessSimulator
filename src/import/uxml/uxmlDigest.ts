@@ -1,6 +1,7 @@
 import type {
-  AnnotationSpec, CutawaySpec, KinematicJointSpec, LightingSpec, ParamSpec, RuleSpec,
-  SceneIr, SimCompartmentSpec, SimFlowLinkSpec, SimScenarioSpec, StoryboardShotSpec,
+  AnnotationSpec, AudioCueSpec, ColliderSpec, CutawaySpec, EmitterSpec, KinematicJointSpec,
+  LightingSpec, MaterialSpec, NodeSpec, ParamSpec, RuleSpec, SceneIr, SimCompartmentSpec,
+  SimFlowLinkSpec, SimScenarioSpec, StoryboardShotSpec, TrackSpec,
 } from "../../contracts/ir";
 import { validateMathExpr } from "../../macros/exprEval";
 import type { ImportDiagnostic } from "../types";
@@ -54,10 +55,14 @@ export interface UxmlSimOverlayV1 {
   title?: string;
   description?: string;
   scope_notice?: string;
+  preserve_origin?: boolean;
   duration_s?: number;
+  solver?: Partial<SceneIr["solver"]>;
   lighting?: LightingSpec;
   cutaway?: Partial<CutawaySpec>;
   camera?: Partial<SceneIr["camera"]>;
+  materials?: MaterialSpec[];
+  extra_nodes?: NodeSpec[];
   params: ParamSpec[];
   rules?: RuleSpec[];
   joints?: KinematicJointSpec[];
@@ -65,8 +70,12 @@ export interface UxmlSimOverlayV1 {
   sim_links?: SimFlowLinkSpec[];
   component_bindings?: UxmlComponentBinding[];
   scenarios?: SimScenarioSpec[];
+  emitters?: EmitterSpec[];
+  colliders?: ColliderSpec[];
   annotations?: AnnotationSpec[];
+  audio_cues?: AudioCueSpec[];
   storyboard?: StoryboardShotSpec[];
+  timeline_tracks?: TrackSpec[];
 }
 
 function readNum(obj: Record<string, unknown> | undefined, ...keys: string[]): number | undefined {
@@ -140,11 +149,12 @@ export function extractUxmlTopologyDigest(xmlOrGraph: string | UxmlAdapterGraph)
     if (typ === "OLET" || typ.endsWith("OLET")) line.oletIds.push(c.id);
     if (typ === "SUPPORT") line.supportIds.push(c.id);
 
-    if (typ.includes("VALVE") || typ === "TEE" || typ === "OLET" || typ === "REDUCER" || typ === "SUPPORT" || typ.startsWith("VESSEL") || typ.startsWith("PUMP")) {
+    if (typ.includes("VALVE") || typ === "TEE" || typ === "OLET" || typ === "REDUCER" || typ === "SUPPORT" || typ === "SHAPE" || typ === "STEEL-MEMBER" || typ.startsWith("VESSEL") || typ.startsWith("PUMP")) {
+      const solidKind = (c.derived?.engineeringGeometry as { solidRecord?: { kind?: string } } | undefined)?.solidRecord?.kind;
       interactive.push({
         id: c.id,
         type: typ,
-        subtype: sub,
+        subtype: solidKind || (c.derived?.sectionRef ? String(c.derived.sectionRef) : sub),
         pipelineRef: ref,
         size: c.sizeRaw || (typeof raw.SIZE === "string" ? raw.SIZE : undefined),
         assemblyId: typeof raw["ASSEMBLY-ID"] === "string" ? raw["ASSEMBLY-ID"] : undefined,
