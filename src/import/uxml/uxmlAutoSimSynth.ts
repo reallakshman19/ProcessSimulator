@@ -34,6 +34,11 @@ function readNumAttr(raw: Record<string, unknown>, ...keys: string[]): number | 
  */
 export function synthesizeUxmlPipingSim(graph: UxmlAdapterGraph): UxmlAutoSimResult | null {
   if (!graph.components.length) return null;
+  const hasPiping = graph.components.some((c) => {
+    const t = String(c.normalizedType || c.type || "").toUpperCase();
+    return !["SHAPE", "STEEL-MEMBER", "PLACED-OBJECT", "DERIVED-SOLID", "CABLE-TRAY", "CABLE_TRAY"].includes(t);
+  });
+  if (!hasPiping) return null;
 
   interface LineInfo {
     ref: string;

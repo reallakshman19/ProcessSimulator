@@ -24,6 +24,10 @@ export interface UxmlComponentBinding {
   bindings: NodeBindingsSpec;
   explode_vector?: Vec3;
   clip_mask?: number;
+  clippable?: boolean;
+  material_id?: string;
+  hide?: boolean;
+  remove?: boolean;
 }
 
 export interface UxmlAdapterGraph {

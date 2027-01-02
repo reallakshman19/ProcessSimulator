@@ -1,8 +1,10 @@
 import {
-  CLIP_MASK_MEP, CLIP_MASK_SHELL_WALLS, CLIP_MASK_STRUCTURE,
+  CLIP_MASK_ALL, CLIP_MASK_MEP, CLIP_MASK_SHELL_WALLS, CLIP_MASK_STRUCTURE,
   type AnnotationSpec, type LengthUnit, type MaterialSpec, type NodeBindingsSpec, type NodeSpec, type SceneIr, type Vec3,
 } from "../../contracts/ir";
+import { compileStoryboardToTracks } from "../../camera/storyboardPresets";
 import { validateSceneIr } from "../../contracts/validate";
+import { buildGeneral3dShapeNode, buildSteelMemberNode } from "./general3dMapper";
 import { metadataRegistry } from "../metadataRegistry";
 import { sha256Hex, slugId } from "../sha256";
 import type { ImportDiagnostic, ImportOptions } from "../types";
@@ -59,6 +61,8 @@ function classifyEntity(comp: UxmlComponent): string {
   if (t.includes("FLANGE") || t === "FLAN") return "FLANGE";
   if (t === "GASKET" || t === "CAP") return t;
   if (t === "SUPPORT" || t === "ATTA" || t === "ANCI") return "SUPPORT";
+  if (t === "SHAPE" || t === "DERIVED-SOLID" || t === "PLACED-OBJECT") return "SHAPE";
+  if (t === "STEEL-MEMBER" || t === "STEEL" || t === "CABLE-TRAY" || t === "CABLE_TRAY") return "STEEL-MEMBER";
   if (t.startsWith("VESSEL") || t.startsWith("PUMP") || t === "HEAT-EXCHANGER" || t === "SKID-BOX" || t === "EQUIPMENT-SHELL" || t === "EQUIPMENT-MACRO") return "EQUIPMENT";
   if (t === "NOZZLE") return "NOZZLE";
   if (["BAFFLE", "WEIR", "MIST-PAD", "FLUID-ZONE", "TUBE-BUNDLE"].includes(t)) return "INTERNAL";
@@ -163,7 +167,8 @@ export async function importUxml(
   const ns = assetId.slice(-6);
 
   // Fast Path 1: Pure UXML-STUDIO-FULL with authored sceneNodes (zero geometry loss round-trip!)
-  if (parsed.profile === "UXML-STUDIO-FULL" && graph.sceneNodes?.length && graph.solver && graph.camera && graph.cutaway) {
+  // When enrichedBy === "uxml-sim-overlay-v1", always run topology/General-3D mapping + overlay merge below.
+  if (parsed.profile === "UXML-STUDIO-FULL" && graph.sceneNodes?.length && graph.solver && graph.camera && graph.cutaway && graph.header?.enrichedBy !== "uxml-sim-overlay-v1") {
     // A full scene is loaded in its authored unit, without rescaling CAD records.
     const declared = normalizeLengthUnit(graph.units.length ?? graph.units.coordinates);
     const supported = declared === "m" || declared === "mm" || declared === "ft";
@@ -266,7 +271,14 @@ export async function importUxml(
       accumPt(raw.ep1 as UxmlPoint3D | undefined); accumPt(raw.ep2 as UxmlPoint3D | undefined); accumPt(raw.point as UxmlPoint3D | undefined);
     }
   }
-  const centroidSrc: Vec3 = fc > 0 ? [(minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5] : [0, 0, 0];
+  const rawCentroid: Vec3 = fc > 0 ? [(minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5] : [0, 0, 0];
+  const nearOrigin = fc > 0 && Math.max(Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY), Math.abs(minZ), Math.abs(maxZ)) * coordScale <= 20;
+  const keepAuthoredOrigin = Boolean(
+    graph.header?.preserveOrigin === true ||
+    parsed.profile === "UXML-STUDIO-FULL" ||
+    (nearOrigin && (graph.components.some((c) => ["SHAPE", "STEEL-MEMBER"].includes(classifyEntity(c))) || graph.emitters?.length || graph.storyboard?.length))
+  );
+  const centroidSrc: Vec3 = keepAuthoredOrigin ? [0, 0, 0] : rawCentroid;
   // Convert plant coordinates into Three.js Y-up space: Z-Up (x, y, z) -> (x, z, -y)
   const toScene = (p: UxmlPoint3D): Vec3 => {
     const dx = (p.x - centroidSrc[0]) * coordScale;
@@ -384,6 +396,7 @@ export async function importUxml(
     if (cls === "VALVE" && !layers.valves) continue;
     if (cls === "SUPPORT" && !layers.supports) continue;
     if (["EQUIPMENT", "NOZZLE", "INTERNAL"].includes(cls) && !layers.equipment) continue;
+    if ((cls === "SHAPE" || cls === "STEEL-MEMBER") && !layers.equipment) continue;
     if (cls === "UNKNOWN" && !layers.unknownProxies) continue;
 
     if (cls === "PIPE") {
@@ -588,6 +601,36 @@ export async function importUxml(
       });
       registerCompMetadata(nid, comp, cls);
       countEnt(cls);
+    } else if (cls === "SHAPE") {
+      const nid = safeId(comp.id);
+      const node = buildGeneral3dShapeNode(comp, ancs, nid, parentGid, lineRef, { ns, isZUp, coordScale, toScene, findA, materials });
+      if (node) {
+        nodes.push(node);
+        registerCompMetadata(nid, comp, cls);
+        nodeMetaTrack.push({ nodeId: nid, compId: comp.id, pipelineRef: lineRef, assemblyId: asmId });
+        countEnt("SHAPE");
+      } else {
+        const p = findA(comp, ancs, "ORIGIN", "POS", "EP1") ?? [0, 0, 0];
+        nodes.push({ id: nid, parent_id: parentGid, name: `[PROXY:SHAPE] ${comp.name || comp.id}`, kind: "box", material_id: `uxml_unknown_${ns}`, position: r3v(p), rotation_deg: [0, 0, 0], scale: [1, 1, 1], visible: true, geom: { width: 0.35, height: 0.35, depth: 0.35 } });
+        registerCompMetadata(nid, comp, "SHAPE");
+        diags.push({ severity: "warn", code: "UXML_UNKNOWN_ENTITY_PROXY", message: `Unmapped '${comp.id}' rendered as amber proxy.` });
+        countEnt("UNKNOWN_PROXY");
+      }
+    } else if (cls === "STEEL-MEMBER") {
+      const nid = safeId(comp.id);
+      const node = buildSteelMemberNode(comp, ancs, nid, parentGid, lineRef, { ns, isZUp, coordScale, toScene, findA, materials });
+      if (node) {
+        nodes.push(node);
+        registerCompMetadata(nid, comp, cls);
+        nodeMetaTrack.push({ nodeId: nid, compId: comp.id, pipelineRef: lineRef, assemblyId: asmId });
+        countEnt("STEEL-MEMBER");
+      } else {
+        const p = findA(comp, ancs, "EP1", "POS") ?? [0, 0, 0];
+        nodes.push({ id: nid, parent_id: parentGid, name: `[PROXY:STEEL-MEMBER] ${comp.name || comp.id}`, kind: "box", material_id: `uxml_unknown_${ns}`, position: r3v(p), rotation_deg: [0, 0, 0], scale: [1, 1, 1], visible: true, geom: { width: 0.35, height: 0.35, depth: 0.35 } });
+        registerCompMetadata(nid, comp, "STEEL-MEMBER");
+        diags.push({ severity: "warn", code: "UXML_UNKNOWN_ENTITY_PROXY", message: `Unmapped '${comp.id}' rendered as amber proxy.` });
+        countEnt("UNKNOWN_PROXY");
+      }
     } else if (cls !== "UNKNOWN") {
       const p1 = findA(comp, ancs, "EP1", "POS", "CP"), p2 = findA(comp, ancs, "EP2");
       if (!p1) continue;
@@ -606,6 +649,25 @@ export async function importUxml(
     }
   }
 
+  // Merge authored Studio V2 materials & extra_nodes (from UxmlSimOverlayV1 or hybrid UXML)
+  if (graph.materials?.length) {
+    for (const m of graph.materials) {
+      const ix = materials.findIndex((x) => x.id === m.id);
+      if (ix >= 0) materials[ix] = m;
+      else materials.push(m);
+    }
+  }
+  if (graph.sceneNodes?.length) {
+    for (const sn of graph.sceneNodes) {
+      const ix = nodes.findIndex((x) => x.id === sn.id);
+      const nextSn: NodeSpec = { ...sn, parent_id: sn.parent_id ?? rootGroupId };
+      if (ix >= 0) nodes[ix] = nextSn;
+      else nodes.push(nextSn);
+      seenIds.add(sn.id);
+      nodeMetaTrack.push({ nodeId: sn.id, compId: sn.id, pipelineRef: "UNASSIGNED" });
+    }
+  }
+
   // Apply explicit <ComponentBindings> or Auto-Synthesized Thermal/Flow Sim Bindings
   const autoSim = layers.autoSynthesizeSim !== false && !graph.simCompartments?.length ? synthesizeUxmlPipingSim(graph) : null;
   const activeBindings: UxmlComponentBinding[] = [
@@ -613,6 +675,7 @@ export async function importUxml(
     ...(graph.componentBindings ?? []),
   ];
   const nodeById = new Map(nodes.map((n) => [n.id, n]));
+  const removedNodeIds = new Set<string>();
   for (const cb of activeBindings) {
     for (const tr of nodeMetaTrack) {
       const matches =
@@ -623,13 +686,79 @@ export async function importUxml(
       if (!matches) continue;
       const nd = nodeById.get(tr.nodeId);
       if (!nd) continue;
-      nd.bindings = { ...(nd.bindings ?? {}), ...(cb.bindings as NodeBindingsSpec) };
+      if (cb.remove) { removedNodeIds.add(nd.id); continue; }
+      if (cb.hide) nd.visible = false;
+      if (cb.clippable !== undefined) nd.clippable = cb.clippable;
+      if (cb.material_id) nd.material_id = cb.material_id;
+      if (Object.keys(cb.bindings ?? {}).length) nd.bindings = { ...(nd.bindings ?? {}), ...(cb.bindings as NodeBindingsSpec) };
       if (cb.explode_vector) nd.explode_vector = cb.explode_vector;
       if (cb.clip_mask !== undefined) nd.clip_mask = cb.clip_mask;
     }
   }
+  if (removedNodeIds.size) {
+    for (let i = nodes.length - 1; i >= 0; i--) if (removedNodeIds.has(nodes[i].id)) nodes.splice(i, 1);
+  }
+
+  if (graph.annotations?.length) {
+    for (const ann of graph.annotations) {
+      const ix = annotations.findIndex((a) => a.id === ann.id);
+      if (ix >= 0) annotations[ix] = ann;
+      else annotations.push(ann);
+    }
+  }
 
   const connectedGroups = countConnectedGroups(graph);
+  const hasRichStudioLayers = Boolean(
+    graph.sceneNodes?.length || graph.emitters?.length || graph.colliders?.length ||
+    graph.audioCues?.length || graph.storyboard?.length || graph.timelineTracks?.length
+  );
+  let fullScene: SceneIr | undefined;
+  if (parsed.profile === "UXML-STUDIO-FULL" && hasRichStudioLayers && graph.solver && graph.camera && graph.cutaway) {
+    const hdr = graph.header as Record<string, unknown>;
+    const shots = graph.storyboard ?? [];
+    const rawTracks = graph.timelineTracks ?? [];
+    const tracks = shots.length && !rawTracks.some((t) => t.target === "camera.position")
+      ? compileStoryboardToTracks(shots, rawTracks, graph.solver.loop).tracks
+      : rawTracks;
+    const candidateScene: SceneIr = {
+      schema_version: "motion-scene-ir-v1",
+      scene_id: typeof hdr.sceneId === "string" && hdr.sceneId ? hdr.sceneId : `uxml_${ns}`,
+      title: typeof hdr.title === "string" && hdr.title ? hdr.title : filename.replace(/\.uxml$/i, ""),
+      description: typeof hdr.description === "string" ? hdr.description : undefined,
+      provenance: (hdr.provenance as SceneIr["provenance"]) ?? "EXTERNAL_REFERENCE",
+      domain_packs: Array.isArray(hdr.domainPacks) ? (hdr.domainPacks as string[]) : ["process-piping"],
+      units: { length: opts.targetSceneUnit, time: "s" },
+      scope_notice: typeof hdr.scopeNotice === "string" && hdr.scopeNotice ? hdr.scopeNotice : `Enriched UXML (${filename}).`,
+      solver: graph.solver,
+      params: graph.params?.length ? graph.params : (autoSim?.params ?? []),
+      rules: graph.rules?.length ? graph.rules : (autoSim?.rules ?? []),
+      joints: graph.joints ?? [],
+      sim_network: (graph.simCompartments?.length || graph.simLinks?.length)
+        ? { compartments: graph.simCompartments ?? [], links: graph.simLinks ?? [] }
+        : autoSim?.sim_network,
+      scenarios: graph.scenarios?.length ? graph.scenarios : (autoSim?.scenarios ?? []),
+      lighting: graph.lighting,
+      camera: graph.camera,
+      cutaway: graph.cutaway,
+      materials,
+      imported_assets: graph.importedAssets ?? [],
+      nodes,
+      emitters: graph.emitters ?? [],
+      colliders: graph.colliders ?? [],
+      annotations,
+      audio_cues: graph.audioCues ?? [],
+      storyboard: shots,
+      macro_assembly: graph.macroAssembly,
+      timeline: { tracks },
+    };
+    const v = validateSceneIr(candidateScene);
+    if (v.ok) {
+      fullScene = v.scene;
+    } else {
+      for (const iss of v.issues) diags.push({ severity: "warn", code: "UXML_STUDIO_FULL_PARTIAL", message: `${iss.path}: ${iss.message}` });
+    }
+  }
+
   diags.push({
     severity: "info",
     code: "UXML_OK",
@@ -665,6 +794,7 @@ export async function importUxml(
       entityCounts,
       plantCentroidSourceUnits: r3v(centroidSrc),
       connectedGroups,
+      ...(fullScene ? { fullScene } : {}),
       preservedTopology: graph,
     },
     diagnostics: diags,
